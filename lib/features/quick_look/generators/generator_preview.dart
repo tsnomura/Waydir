@@ -21,6 +21,8 @@ class GeneratorPreview extends StatelessWidget {
   final GeneratorPageController page;
   final Signal<bool> editorActive;
   final ScrollController? scrollController;
+  final bool pageBar;
+  final BoxFit fit;
 
   const GeneratorPreview({
     super.key,
@@ -28,6 +30,8 @@ class GeneratorPreview extends StatelessWidget {
     required this.page,
     required this.editorActive,
     this.scrollController,
+    this.pageBar = true,
+    this.fit = BoxFit.contain,
   });
 
   @override
@@ -42,6 +46,8 @@ class GeneratorPreview extends StatelessWidget {
         pageCount: pageCount,
         editorActive: editorActive,
         scrollController: scrollController,
+        pageBar: pageBar,
+        fit: fit,
       ),
     );
   }
@@ -53,6 +59,8 @@ class _GeneratorPreviewBody extends StatefulWidget {
   final int pageCount;
   final Signal<bool> editorActive;
   final ScrollController? scrollController;
+  final bool pageBar;
+  final BoxFit fit;
 
   const _GeneratorPreviewBody({
     required this.entry,
@@ -60,6 +68,8 @@ class _GeneratorPreviewBody extends StatefulWidget {
     required this.pageCount,
     required this.editorActive,
     this.scrollController,
+    this.pageBar = true,
+    this.fit = BoxFit.contain,
   });
 
   @override
@@ -190,7 +200,7 @@ class _GeneratorPreviewBodyState extends State<_GeneratorPreviewBody> {
 
                     return Image.file(
                       File(path),
-                      fit: BoxFit.contain,
+                      fit: widget.fit,
                       errorBuilder: (_, _, _) => QlCentered(
                         icon: WaydirIconsRegular.file,
                         message: t.quickLook.noPreview,
@@ -199,7 +209,7 @@ class _GeneratorPreviewBodyState extends State<_GeneratorPreviewBody> {
                   },
                 ),
               ),
-              if (widget.pageCount > 1)
+              if (widget.pageBar && widget.pageCount > 1)
                 Positioned(
                   left: 0,
                   right: 0,

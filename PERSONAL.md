@@ -3254,3 +3254,33 @@ row into view the same way keyboard moves do.
 - The pending-select step after a load now matches paths case-insensitively
   on Windows, as `focusPath` already did.
 - No match opens a new tab, as before.
+
+## Quick Look: continuous seek slider, in-app audio
+
+The video and audio previews replace the `‹ n/10 ›` page bar with a seek
+slider plus `elapsed / total` time.
+
+- `QuickLookPlaybackController` now exposes `position` and `duration`
+  signals (position ticks every 100 ms while playing, from the engine's own
+  position for in-app media, the stopwatch otherwise) and `seekTo(seconds,
+  {settle})`. A playing in-app file seeks in place (`InAppVideoPlayer.seek`,
+  keyframe-fast) without restarting; a paused one is re-cued at the new
+  point, so scrubbing while paused shows frames. The external player only
+  restarts on `settle` (slider release). The generator page index follows
+  the seek, so PageUp/PageDown keep stepping ±10% from there.
+- `PlaybackTimeline` (in `video_preview.dart`) throttles drag seeks to one
+  per 60 ms and commits on release; it absorbs taps so a click on the bar
+  doesn't toggle pause.
+- Local audio files now play in-app on the same fvp engine as video
+  (`InAppVideoPlayer.canPlayAudio`), instead of ffplay. `player.json` /
+  ffplay stays the fallback for remote audio and for generator-previewed
+  media such as mkv. Reaching the end (`VideoPlayerValue.isCompleted`)
+  pauses and rewinds the resume point to 0.
+- `AudioPreview` shows the `audio-waveform` generator image with the slider
+  below. When the generator has no paging (the updated example renders the
+  whole file in one image), the image is stretched to the width and a
+  playhead line is drawn at `position / duration`. An older time-paged
+  waveform config still works (its pages follow playback, no playhead); no
+  generator shows a music-note icon.
+- `docs/examples/generators/audio-waveform` now renders the whole file
+  (`showwavespic` without `-ss`/`-t`, timeout 30 s).

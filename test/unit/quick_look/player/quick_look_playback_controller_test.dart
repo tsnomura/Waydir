@@ -192,6 +192,53 @@ void main() {
     page.dispose();
   });
 
+  test('local audio plays in-app on a single page and seeks', () async {
+    final video = _FakeVideo(200);
+    final controller = QuickLookPlaybackController(video: video);
+    final page = GeneratorPageController();
+    final song = FileEntry.raw(
+      name: 'song.mp3',
+      path: '/tmp/song.mp3',
+      type: FileItemType.file,
+      size: 1,
+      modifiedMs: 0,
+    );
+    controller.sync(song, page, blocked: false);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(video.calls, contains('play:/tmp/song.mp3:0.0'));
+    expect(controller.duration.value, 200);
+
+    controller.seekTo(150, settle: false);
+    expect(video.calls.last, 'seek:150.0');
+    expect(page.position.value, 0);
+
+    controller.dispose();
+    await video.dispose();
+    page.dispose();
+  });
+
+  test('reaching the end pauses and rewinds the resume point', () async {
+    final video = _FakeVideo(200);
+    final controller = QuickLookPlaybackController(video: video);
+    final page = GeneratorPageController();
+    controller.sync(_clip, page, blocked: false);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(controller.state.value, PlaybackState.playing);
+
+    video.finished = true;
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    expect(controller.state.value, PlaybackState.paused);
+    expect(controller.position.value, 200);
+
+    video.finished = false;
+    controller.togglePause();
+    expect(video.calls.last, 'play:/tmp/clip.mp4:0.0');
+
+    controller.dispose();
+    await video.dispose();
+    page.dispose();
+  });
+
   test('stopping clears the timeline', () async {
     final video = _FakeVideo(100);
     final controller = QuickLookPlaybackController(video: video);
@@ -317,4 +364,9 @@ class _FakeVideo extends InAppVideoPlayer {
   Future<void> seek(double seconds) async {
     calls.add('seek:$seconds');
   }
+
+  bool finished = false;
+
+  @override
+  bool get completed => finished;
 }

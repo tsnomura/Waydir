@@ -5,8 +5,12 @@ import 'package:video_player/video_player.dart';
 import '../../i18n/strings.g.dart';
 import '../../ui/icons/waydir_icons.dart';
 import '../../ui/theme/app_theme.dart';
+import '../../core/models/file_entry.dart';
 import '../../ui/theme/app_text_styles.dart';
+import 'generators/generator_def.dart';
 import 'generators/generator_page_controller.dart';
+import 'generators/generator_preview.dart';
+import 'generators/generator_registry.dart';
 import 'player/in_app_video.dart';
 import 'player/playback_math.dart';
 import 'player/quick_look_playback_controller.dart';
@@ -77,6 +81,104 @@ class _VideoPreviewState extends State<VideoPreview> {
           ),
         );
       },
+    );
+  }
+}
+
+class AudioPreview extends StatelessWidget {
+  static const _timelineRoom = 50.0;
+
+  final FileEntry entry;
+  final QuickLookPlaybackController playback;
+  final GeneratorPageController page;
+  final Signal<bool> editorActive;
+
+  const AudioPreview({
+    super.key,
+    required this.entry,
+    required this.playback,
+    required this.page,
+    required this.editorActive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final def = GeneratorRegistry.instance.forExtension(
+      entry.extension,
+      GeneratorUse.quickLook,
+    );
+    final wholeFile = def != null && def.pagingMode == PagingMode.none;
+
+    return Container(
+      color: AppColors.bg,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            bottom: _timelineRoom,
+            child: def == null
+                ? const QlCentered(icon: WaydirIconsRegular.musicNote)
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: GeneratorPreview(
+                            entry: entry,
+                            page: page,
+                            editorActive: editorActive,
+                            pageBar: false,
+                            fit: wholeFile ? BoxFit.fill : BoxFit.contain,
+                          ),
+                        ),
+                        if (wholeFile)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: _Playhead(playback: playback),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 10,
+            child: PlaybackTimeline(playback: playback),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Playhead extends StatelessWidget {
+  final QuickLookPlaybackController playback;
+
+  const _Playhead({required this.playback});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SignalBuilder(
+        builder: (context) {
+          final total = playback.duration.value;
+          if (total <= 0) return const SizedBox.shrink();
+          final fraction = (playback.position.value / total).clamp(0.0, 1.0);
+
+          return Stack(
+            children: [
+              Positioned(
+                left: fraction * constraints.maxWidth - 1,
+                top: 0,
+                bottom: 0,
+                width: 2,
+                child: ColoredBox(color: AppColors.accent),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

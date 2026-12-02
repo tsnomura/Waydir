@@ -232,7 +232,8 @@ class QuickLookPlaybackController {
   }
 
   Future<void> _evaluateAndPlay(FileEntry entry) async {
-    if (InAppVideoPlayer.canPreview(entry)) {
+    final audio = InAppVideoPlayer.canPlayAudio(entry);
+    if (audio || InAppVideoPlayer.canPreview(entry)) {
       final generation = _generation;
       final duration = await _video.durationOf(entry.realPath);
       if (duration == null || duration <= 0 || generation != _generation) {
@@ -241,7 +242,7 @@ class QuickLookPlaybackController {
       _inAppVideo = true;
       _duration = duration;
       this.duration.value = duration;
-      _pageCount = InAppVideoPlayer.pageCount;
+      _pageCount = audio ? _audioPageCount(entry) : InAppVideoPlayer.pageCount;
       _playOrStartPaused();
 
       return;
@@ -262,6 +263,15 @@ class QuickLookPlaybackController {
     this.duration.value = duration;
     _pageCount = def.pageCount;
     _playOrStartPaused();
+  }
+
+  int _audioPageCount(FileEntry entry) {
+    final def = GeneratorRegistry.instance.forExtension(
+      entry.extension,
+      GeneratorUse.quickLook,
+    );
+
+    return def != null && def.pagingMode == PagingMode.time ? def.pageCount : 1;
   }
 
   void _playOrStartPaused() {
@@ -335,6 +345,14 @@ class QuickLookPlaybackController {
   void _tickPosition() {
     final total = _duration;
     if (total == null) return;
+    if (_inAppVideo && _video.completed) {
+      _stopClock();
+      state.value = PlaybackState.paused;
+      _resumeAt = 0;
+      position.value = total;
+
+      return;
+    }
     final shown = _inAppVideo ? _video.positionSeconds : null;
     position.value = (shown ?? _elapsed).clamp(0.0, total);
   }
