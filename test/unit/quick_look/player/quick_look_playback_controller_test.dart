@@ -142,6 +142,73 @@ void main() {
     page.dispose();
   });
 
+  test(
+    'the slider seeks a playing video in place and tracks position',
+    () async {
+      final video = _FakeVideo(100);
+      final controller = QuickLookPlaybackController(video: video);
+      final page = GeneratorPageController()
+        ..pageCount = InAppVideoPlayer.pageCount;
+      controller.sync(_clip, page, blocked: false);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(controller.duration.value, 100);
+      final plays = video.calls.where((c) => c.startsWith('play')).length;
+
+      controller.seekTo(37.5, settle: false);
+      expect(video.calls.last, 'seek:37.5');
+      expect(controller.position.value, 37.5);
+      expect(page.position.value, 3);
+      expect(controller.state.value, PlaybackState.playing);
+      expect(video.calls.where((c) => c.startsWith('play')), hasLength(plays));
+
+      controller.seekTo(250);
+      expect(video.calls.last, 'seek:100.0');
+
+      controller.dispose();
+      await video.dispose();
+      page.dispose();
+    },
+  );
+
+  test('the slider moves a paused video by cueing, not playing', () async {
+    final video = _FakeVideo(100);
+    final controller = QuickLookPlaybackController(video: video);
+    final page = GeneratorPageController()
+      ..pageCount = InAppVideoPlayer.pageCount;
+    controller.sync(_clip, page, blocked: false);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    controller.togglePause();
+
+    controller.seekTo(62);
+    expect(video.calls.last, 'cue:/tmp/clip.mp4:62.0');
+    expect(controller.position.value, 62);
+    expect(controller.state.value, PlaybackState.paused);
+
+    controller.togglePause();
+    expect(video.calls.last, 'play:/tmp/clip.mp4:62.0');
+
+    controller.dispose();
+    await video.dispose();
+    page.dispose();
+  });
+
+  test('stopping clears the timeline', () async {
+    final video = _FakeVideo(100);
+    final controller = QuickLookPlaybackController(video: video);
+    final page = GeneratorPageController();
+    controller.sync(_clip, page, blocked: false);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    controller.seekTo(10);
+
+    controller.sync(null, page, blocked: false);
+    expect(controller.duration.value, 0);
+    expect(controller.position.value, 0);
+
+    controller.dispose();
+    await video.dispose();
+    page.dispose();
+  });
+
   test('a file-operation stop leaves nothing to toggle', () async {
     final video = _FakeVideo(100);
     final controller = QuickLookPlaybackController(video: video);
@@ -244,5 +311,10 @@ class _FakeVideo extends InAppVideoPlayer {
   @override
   Future<void> setMuted(bool muted) async {
     calls.add('muted:$muted');
+  }
+
+  @override
+  Future<void> seek(double seconds) async {
+    calls.add('seek:$seconds');
   }
 }

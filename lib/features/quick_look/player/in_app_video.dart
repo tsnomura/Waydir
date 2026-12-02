@@ -82,6 +82,17 @@ class InAppVideoPlayer implements QuickLookPlayer {
     await controller.seekTo(_at(startSeconds));
   }
 
+  Future<void> seek(double seconds) async {
+    await _controller?.seekTo(_at(seconds));
+  }
+
+  double? get positionSeconds {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return null;
+
+    return controller.value.position.inMilliseconds / 1000;
+  }
+
   /// Silences (or restores) the loaded video and every later load, without
   /// touching playback position or state.
   Future<void> setMuted(bool muted) async {

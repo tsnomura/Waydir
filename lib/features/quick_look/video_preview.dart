@@ -5,9 +5,10 @@ import 'package:video_player/video_player.dart';
 import '../../i18n/strings.g.dart';
 import '../../ui/icons/waydir_icons.dart';
 import '../../ui/theme/app_theme.dart';
+import '../../ui/theme/app_text_styles.dart';
 import 'generators/generator_page_controller.dart';
-import 'generators/generator_preview.dart';
 import 'player/in_app_video.dart';
+import 'player/playback_math.dart';
 import 'player/quick_look_playback_controller.dart';
 import 'quick_look_common.dart';
 
@@ -66,17 +67,101 @@ class _VideoPreviewState extends State<VideoPreview> {
                 )
               else if (!paused)
                 const Positioned.fill(child: QlCentered.spinner()),
-              if (InAppVideoPlayer.pageCount > 1)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 10,
-                  child: GeneratorPageBar(
-                    page: widget.page,
-                    pageCount: InAppVideoPlayer.pageCount,
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 10,
+                child: PlaybackTimeline(playback: widget.playback),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class PlaybackTimeline extends StatefulWidget {
+  final QuickLookPlaybackController playback;
+
+  const PlaybackTimeline({super.key, required this.playback});
+
+  @override
+  State<PlaybackTimeline> createState() => _PlaybackTimelineState();
+}
+
+class _PlaybackTimelineState extends State<PlaybackTimeline> {
+  static const _scrubInterval = Duration(milliseconds: 60);
+
+  double? _dragValue;
+  DateTime _lastScrub = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _scrub(double value) {
+    setState(() => _dragValue = value);
+    final now = DateTime.now();
+    if (now.difference(_lastScrub) < _scrubInterval) return;
+    _lastScrub = now;
+    widget.playback.seekTo(value, settle: false);
+  }
+
+  void _commit(double value) {
+    widget.playback.seekTo(value);
+    setState(() => _dragValue = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SignalBuilder(
+      builder: (context) {
+        final total = widget.playback.duration.value;
+        if (total <= 0) return const SizedBox.shrink();
+        final shown = (_dragValue ?? widget.playback.position.value).clamp(
+          0.0,
+          total,
+        );
+        final label = context.txt.caption.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {},
+          child: Container(
+            height: 30,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppColors.bgSurface.withValues(alpha: 0.9),
+              border: Border.all(color: AppColors.borderColor),
+            ),
+            child: Row(
+              children: [
+                Text(formatPlaybackTime(shown), style: label),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderThemeData(
+                      trackHeight: 3,
+                      activeTrackColor: AppColors.accent,
+                      inactiveTrackColor: AppColors.bgDivider,
+                      thumbColor: AppColors.accent,
+                      overlayColor: AppColors.accent.withValues(alpha: 0.15),
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 6,
+                      ),
+                      overlayShape: const RoundSliderOverlayShape(
+                        overlayRadius: 12,
+                      ),
+                    ),
+                    child: Slider(
+                      value: shown,
+                      max: total,
+                      onChanged: _scrub,
+                      onChangeEnd: _commit,
+                    ),
                   ),
                 ),
-            ],
+                Text(formatPlaybackTime(total), style: label),
+              ],
+            ),
           ),
         );
       },
