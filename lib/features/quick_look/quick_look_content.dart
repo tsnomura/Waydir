@@ -485,6 +485,24 @@ class QuickLookBody extends StatelessWidget {
     );
     final showSource = !rendered && RenderedSource.available(e);
     if (showSource) return _probeLoader(e);
+    if (InAppVideoPlayer.canPlayAudio(e)) {
+      release();
+      onCompactChanged(false);
+
+      return splitPreview(
+        PlaybackSurface(
+          playback: playback,
+          child: AudioPreview(
+            entry: e,
+            playback: playback,
+            page: generatorPage,
+            editorActive: editorActive,
+          ),
+        ),
+        e,
+        showInfo: showInfo,
+      );
+    }
     if (generator != null) {
       release();
       onCompactChanged(false);

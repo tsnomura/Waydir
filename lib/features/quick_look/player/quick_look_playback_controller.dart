@@ -53,6 +53,10 @@ class QuickLookPlaybackController {
   InAppVideoPlayer get video => _video;
 
   final state = signal(PlaybackState.idle);
+  final position = signal(0.0);
+  final duration = signal(0.0);
+  static const _positionInterval = Duration(milliseconds: 100);
+  Timer? _positionTimer;
 
   String? _activeKey;
   FileEntry? _pendingEntry;
@@ -139,6 +143,36 @@ class QuickLookPlaybackController {
     });
   }
 
+  void seekTo(double seconds, {bool settle = true}) {
+    final total = _duration;
+    final pageCount = _pageCount;
+    if (total == null || _pendingEntry == null) return;
+    final target = seconds.clamp(0.0, total);
+    _pageTimer?.cancel();
+    final page = _generatorPage;
+    if (page != null && pageCount != null) {
+      page.position.value = pageForElapsed(
+        elapsedSeconds: target,
+        duration: total,
+        pageCount: pageCount,
+      );
+    }
+    position.value = target;
+    switch (state.value) {
+      case PlaybackState.playing:
+        if (_inAppVideo) {
+          unawaited(_video.seek(target));
+          _beginClock(target);
+        } else if (settle) {
+          _startPlaybackAtSeconds(target);
+        }
+      case PlaybackState.paused:
+        _cueAt(target);
+      case PlaybackState.idle:
+        break;
+    }
+  }
+
   /// Pauses on lost focus or minimize. Focus coming back doesn't undo it —
   /// only [togglePause] does. When playback hasn't started yet (still in the
   /// dwell or loading), it starts out paused instead.
@@ -190,12 +224,16 @@ class QuickLookPlaybackController {
     _entryTimer?.cancel();
     _pageTimer?.cancel();
     _advanceTimer?.cancel();
+    _positionTimer?.cancel();
     unawaited(_activePlayer.stop());
     state.dispose();
+    position.dispose();
+    duration.dispose();
   }
 
   Future<void> _evaluateAndPlay(FileEntry entry) async {
-    if (InAppVideoPlayer.canPreview(entry)) {
+    final audio = InAppVideoPlayer.canPlayAudio(entry);
+    if (audio || InAppVideoPlayer.canPreview(entry)) {
       final generation = _generation;
       final duration = await _video.durationOf(entry.realPath);
       if (duration == null || duration <= 0 || generation != _generation) {
@@ -203,7 +241,8 @@ class QuickLookPlaybackController {
       }
       _inAppVideo = true;
       _duration = duration;
-      _pageCount = InAppVideoPlayer.pageCount;
+      this.duration.value = duration;
+      _pageCount = audio ? _audioPageCount(entry) : InAppVideoPlayer.pageCount;
       _playOrStartPaused();
 
       return;
@@ -221,8 +260,18 @@ class QuickLookPlaybackController {
     final duration = await GeneratorRunner.probeDurationSeconds(entry);
     if (duration == null || duration <= 0 || generation != _generation) return;
     _duration = duration;
+    this.duration.value = duration;
     _pageCount = def.pageCount;
     _playOrStartPaused();
+  }
+
+  int _audioPageCount(FileEntry entry) {
+    final def = GeneratorRegistry.instance.forExtension(
+      entry.extension,
+      GeneratorUse.quickLook,
+    );
+
+    return def != null && def.pagingMode == PagingMode.time ? def.pageCount : 1;
   }
 
   void _playOrStartPaused() {
@@ -256,6 +305,7 @@ class QuickLookPlaybackController {
 
   void _cueAt(double seconds) {
     _resumeAt = seconds;
+    position.value = seconds;
     final entry = _pendingEntry;
     if (_inAppVideo && entry != null) {
       unawaited(_video.cue(entry.realPath, seconds));
@@ -287,11 +337,31 @@ class QuickLookPlaybackController {
     if (pageCount != null && pageCount > 1) {
       _advanceTimer = Timer.periodic(_advanceInterval, (_) => _advancePage());
     }
+    position.value = seconds;
+    _positionTimer?.cancel();
+    _positionTimer = Timer.periodic(_positionInterval, (_) => _tickPosition());
+  }
+
+  void _tickPosition() {
+    final total = _duration;
+    if (total == null) return;
+    if (_inAppVideo && _video.completed) {
+      _stopClock();
+      state.value = PlaybackState.paused;
+      _resumeAt = 0;
+      position.value = total;
+
+      return;
+    }
+    final shown = _inAppVideo ? _video.positionSeconds : null;
+    position.value = (shown ?? _elapsed).clamp(0.0, total);
   }
 
   void _stopClock() {
     _advanceTimer?.cancel();
     _advanceTimer = null;
+    _positionTimer?.cancel();
+    _positionTimer = null;
     _stopwatch.stop();
   }
 
@@ -302,7 +372,7 @@ class QuickLookPlaybackController {
     final duration = _duration;
     if (duration == null) return;
     _pageTimer?.cancel();
-    final elapsed = _elapsed;
+    final elapsed = (_inAppVideo ? _video.positionSeconds : null) ?? _elapsed;
     _stopClock();
     state.value = PlaybackState.paused;
     unawaited(_activePlayer.stop());
@@ -325,6 +395,7 @@ class QuickLookPlaybackController {
       generatorPage.position.value = pageCount - 1;
       state.value = PlaybackState.paused;
       _resumeAt = 0;
+      position.value = duration;
 
       return;
     }
@@ -343,6 +414,8 @@ class QuickLookPlaybackController {
     _inAppVideo = false;
     _resumeAt = 0;
     state.value = PlaybackState.idle;
+    position.value = 0;
+    duration.value = 0;
 
     return target.stop();
   }

@@ -53,6 +53,18 @@ class InAppVideoPlayer implements QuickLookPlayer {
     return def == null;
   }
 
+  static bool canPlayAudio(FileEntry entry) =>
+      mediaAudioExts.contains(entry.extension) &&
+      !PlatformPaths.isRemoteUri(entry.realPath);
+
+  bool get completed {
+    final controller = _controller;
+
+    return controller != null &&
+        controller.value.isInitialized &&
+        controller.value.isCompleted;
+  }
+
   /// Duration of [path] in seconds — null when the file can't be opened,
   /// the way an ffprobe failure reads as "not playable" for audio.
   Future<double?> durationOf(String path) async {
@@ -80,6 +92,17 @@ class InAppVideoPlayer implements QuickLookPlayer {
     final controller = _path == path ? _controller : await _load(path);
     if (controller == null || epoch != _epoch) return;
     await controller.seekTo(_at(startSeconds));
+  }
+
+  Future<void> seek(double seconds) async {
+    await _controller?.seekTo(_at(seconds));
+  }
+
+  double? get positionSeconds {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return null;
+
+    return controller.value.position.inMilliseconds / 1000;
   }
 
   /// Silences (or restores) the loaded video and every later load, without
