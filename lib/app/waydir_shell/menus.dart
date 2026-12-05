@@ -1270,18 +1270,9 @@ mixin _WaydirMenuMixin
   List<ContextMenuItem> _openWithItemsFor(FileEntry entry) {
     _openWithEntry = entry;
 
-    if (PlatformPaths.isWindows) {
-      return [
-        _openItem,
-        ContextMenuItem(
-          icon: WaydirIconsRegular.dotsThreeOutline,
-          label: t.menu.openWithChoose,
-          action: 'open_with_system',
-        ),
-      ];
+    if (PlatformPaths.isWindows || PlatformPaths.isMacOS) {
+      return [_openItem, _chooserItem];
     }
-
-    if (PlatformPaths.isMacOS) return [_openItem, _chooserItem];
 
     final key = entry.extension.toLowerCase();
     final cached = _openWithCache[key];

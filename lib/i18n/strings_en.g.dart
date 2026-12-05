@@ -2689,6 +2689,54 @@ class Translations$openWith$en {
 	/// en: 'Choose an application to open "$name"'
 	String subtitle({required Object name}) => 'Choose an application to open "${name}"';
 
+	/// en: 'Waydir launchers'
+	String get modeLaunchers => 'Waydir launchers';
+
+	/// en: 'Specify application'
+	String get modeCustom => 'Specify application';
+
+	/// en: 'Matching $ext'
+	String matchingLaunchers({required Object ext}) => 'Matching ${ext}';
+
+	/// en: 'Matching launchers'
+	String get matchingAllLaunchers => 'Matching launchers';
+
+	/// en: 'Other launchers'
+	String get otherLaunchers => 'Other launchers';
+
+	/// en: 'Filter launchers…'
+	String get filterHint => 'Filter launchers…';
+
+	/// en: 'No matching launchers.'
+	String get noLaunchersMatch => 'No matching launchers.';
+
+	/// en: 'Also associate with $ext'
+	String associateExt({required Object ext}) => 'Also associate with ${ext}';
+
+	/// en: 'Also associate with all files (*)'
+	String get associateAll => 'Also associate with all files (*)';
+
+	/// en: 'Browse…'
+	String get browse => 'Browse…';
+
+	/// en: 'Choose application'
+	String get browseTitle => 'Choose application';
+
+	/// en: 'Command or path to executable'
+	String get cmdHint => 'Command or path to executable';
+
+	/// en: 'Placeholders: %FILE%, %DIR%, %WAYDIR%'
+	String get argsHint => 'Placeholders: %FILE%, %DIR%, %WAYDIR%';
+
+	/// en: 'The command is saved as a Waydir launcher for the extensions below.'
+	String get autoRegisterHint => 'The command is saved as a Waydir launcher for the extensions below.';
+
+	/// en: 'System applications…'
+	String get systemDialog => 'System applications…';
+
+	/// en: 'default'
+	String get defaultBadge => 'default';
+
 	/// en: 'Recent'
 	String get recent => 'Recent';
 
@@ -5869,6 +5917,22 @@ extension on Translations {
 			'git.changesStashedSwitchFailed' => ({required Object message}) => 'Changes stashed, but switch failed: ${message}',
 			'openWith.title' => 'Open With',
 			'openWith.subtitle' => ({required Object name}) => 'Choose an application to open "${name}"',
+			'openWith.modeLaunchers' => 'Waydir launchers',
+			'openWith.modeCustom' => 'Specify application',
+			'openWith.matchingLaunchers' => ({required Object ext}) => 'Matching ${ext}',
+			'openWith.matchingAllLaunchers' => 'Matching launchers',
+			'openWith.otherLaunchers' => 'Other launchers',
+			'openWith.filterHint' => 'Filter launchers…',
+			'openWith.noLaunchersMatch' => 'No matching launchers.',
+			'openWith.associateExt' => ({required Object ext}) => 'Also associate with ${ext}',
+			'openWith.associateAll' => 'Also associate with all files (*)',
+			'openWith.browse' => 'Browse…',
+			'openWith.browseTitle' => 'Choose application',
+			'openWith.cmdHint' => 'Command or path to executable',
+			'openWith.argsHint' => 'Placeholders: %FILE%, %DIR%, %WAYDIR%',
+			'openWith.autoRegisterHint' => 'The command is saved as a Waydir launcher for the extensions below.',
+			'openWith.systemDialog' => 'System applications…',
+			'openWith.defaultBadge' => 'default',
 			'openWith.recent' => 'Recent',
 			'openWith.recommended' => 'Recommended Applications',
 			'openWith.allApps' => 'All Applications',

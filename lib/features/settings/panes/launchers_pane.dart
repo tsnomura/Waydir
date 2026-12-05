@@ -75,8 +75,7 @@ class _LaunchersPaneState extends State<LaunchersPane> {
     }
   }
 
-  String _sanitizeId(String id) =>
-      id.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+  String _sanitizeId(String id) => LauncherRegistry.sanitizeId(id);
 
   Future<_LauncherFormValues?> _showForm({_LauncherFormValues? initial}) {
     return showDialog<_LauncherFormValues>(
