@@ -167,6 +167,8 @@ class OpenService {
     }
   }
 
+  static bool get hasSystemOpenWithDialog => Platform.isWindows;
+
   /// Opens the native "Open with…" chooser. Implemented on Windows; on other
   /// platforms there is no system equivalent and this is a no-op.
   static Future<void> systemOpenWithDialog(String path) async {
