@@ -98,6 +98,41 @@ the shell is reopened.
 
 Relevant commit: `0e8c910`.
 
+### Pane directories in other apps' file dialogs
+
+The same `pane_dirs` files also feed a fixed entry that other apps' file
+dialogs can open, so the folder a pane shows is one click away when saving
+or opening from another program. It is bookmarked once, and Waydir keeps
+retargeting it as the pane moves. A path that isn't a local or network
+folder (`sftp://`) leaves the entry where it was.
+
+- Linux and macOS: a symlink `pane_dirs/<key>` (`0`, `1`, `active`) next to
+  each `<key>.txt`, replaced through a temporary link and a rename. It is
+  bookmarked once in GTK (`~/.config/gtk-3.0/bookmarks`, also used by SWT
+  apps) or in Qt's own dialog (`shortcuts=` in `~/.config/QtProject.conf`).
+- Windows: three folder shortcuts under "This PC", `Waydir (active pane)`,
+  `Waydir (pane 1)` and `Waydir (pane 2)`, in
+  `%APPDATA%\Microsoft\Windows\Network Shortcuts`. Every Open/Save dialog
+  lists them in its navigation pane with no pinning, and they reach mapped
+  drives and UNC paths. Each is a read-only folder whose `desktop.ini` says
+  `CLSID2={0AFACED1-E828-11D1-9187-B532F1E9575D}` and whose `target.lnk`
+  is rewritten (`IShellLink`) off the UI thread whenever the pane moves;
+  rapid moves only write the last one. Symlinks from earlier builds in
+  `pane_dirs` are removed.
+
+Why not a link on Windows (tested on Windows 11):
+
+- Dart's `Link` makes a true symbolic link, which needs administrator rights
+  or developer mode, and Explorer's "Pin to Quick Access" resolves it and
+  pins the target folder, so the pin doesn't follow.
+- A junction needs no privilege, and a pin on it does follow when it is
+  recreated, but it only points at local volumes: a mapped drive or a UNC
+  path is refused.
+- A folder shortcut reaches network folders and is followed by open
+  dialogs without restarting them, but pinning resolves it like a symlink,
+  hence the "This PC" placement. `CLSIDFolder=` in `desktop.ini` is
+  ignored; only `CLSID2=` works.
+
 ### `waydir-show` agent skill
 
 The same signal lets a coding agent show the user a file:
