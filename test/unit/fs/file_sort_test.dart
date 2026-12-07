@@ -230,4 +230,69 @@ void main() {
       },
     );
   });
+
+  group('location', () {
+    FileEntry at(String path) => FileEntry(
+      name: path.split('/').last,
+      path: path,
+      type: FileItemType.file,
+      size: 0,
+      modified: DateTime(2026),
+    );
+
+    List<String> sorted(
+      List<String> paths, {
+      bool ascending = true,
+      bool naturalSort = false,
+    }) => sortEntries(
+      paths.map(at).toList(),
+      key: SortKey.location,
+      ascending: ascending,
+      foldersFirst: false,
+      naturalSort: naturalSort,
+    ).map((e) => e.path).toList();
+
+    test('groups by parent folder, subfolders right after their parent', () {
+      expect(
+        sorted([
+          '/r/a-c/x.txt',
+          '/r/a/b/y.txt',
+          '/r/top.txt',
+          '/r/A/z.txt',
+          '/r/a/m.txt',
+        ]),
+        [
+          '/r/top.txt',
+          '/r/a/m.txt',
+          '/r/A/z.txt',
+          '/r/a/b/y.txt',
+          '/r/a-c/x.txt',
+        ],
+      );
+    });
+
+    test('orders names within a folder and reverses when descending', () {
+      final paths = ['/r/b/2.txt', '/r/a/1.txt', '/r/b/1.txt'];
+      expect(sorted(paths), ['/r/a/1.txt', '/r/b/1.txt', '/r/b/2.txt']);
+      expect(sorted(paths, ascending: false), [
+        '/r/b/2.txt',
+        '/r/b/1.txt',
+        '/r/a/1.txt',
+      ]);
+    });
+
+    test('compares folder names naturally when enabled', () {
+      final paths = ['/r/run10/a.txt', '/r/run2/a.txt'];
+      expect(sorted(paths), ['/r/run10/a.txt', '/r/run2/a.txt']);
+      expect(sorted(paths, naturalSort: true), [
+        '/r/run2/a.txt',
+        '/r/run10/a.txt',
+      ]);
+    });
+
+    test('parses and prints the key', () {
+      expect(sortKeyFromString('location'), SortKey.location);
+      expect(sortKeyToString(SortKey.location), 'location');
+    });
+  });
 }

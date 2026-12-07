@@ -23,6 +23,8 @@ List<ContextMenuItem> buildSortMenuItems(NavigationStore store) {
 
   return [
     keyItem(c.name, SortKey.name),
+    if (store.showsRecursiveResults || activeKey == SortKey.location)
+      keyItem(c.location, SortKey.location),
     for (final col in orderedColumns())
       keyItem(fileColumnLabel(col), fileColumnSortKey(col)),
     ContextMenuItem.divider,

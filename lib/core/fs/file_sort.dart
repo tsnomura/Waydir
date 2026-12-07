@@ -1,3 +1,5 @@
+import 'package:path/path.dart' as p;
+
 import '../models/file_entry.dart';
 
 /// Sorts [list] in place, keeping the relative order of entries that
@@ -16,7 +18,17 @@ void stableSort<T>(List<T> list, int Function(T a, T b) compare) {
   }
 }
 
-enum SortKey { name, size, date, kind, created, added, permissions, owner }
+enum SortKey {
+  name,
+  size,
+  date,
+  kind,
+  created,
+  added,
+  permissions,
+  owner,
+  location,
+}
 
 SortKey sortKeyFromString(String v) {
   switch (v) {
@@ -34,6 +46,8 @@ SortKey sortKeyFromString(String v) {
       return SortKey.permissions;
     case 'owner':
       return SortKey.owner;
+    case 'location':
+      return SortKey.location;
     default:
       return SortKey.name;
   }
@@ -63,6 +77,23 @@ List<FileEntry> sortEntries(
   int byName(FileEntry a, FileEntry b) => naturalSort
       ? compareNatural(a.nameLower, b.nameLower)
       : a.nameLower.compareTo(b.nameLower);
+  final dirs = Expando<List<String>>();
+  List<String> dirOf(FileEntry e) =>
+      dirs[e] ??= [for (final s in p.split(p.dirname(e.path))) s.toLowerCase()];
+  int byLocation(FileEntry a, FileEntry b) {
+    final da = dirOf(a);
+    final db = dirOf(b);
+    final n = da.length < db.length ? da.length : db.length;
+    for (var i = 0; i < n; i++) {
+      final c = naturalSort
+          ? compareNatural(da[i], db[i])
+          : da[i].compareTo(db[i]);
+      if (c != 0) return c;
+    }
+    if (da.length != db.length) return da.length < db.length ? -1 : 1;
+
+    return byName(a, b);
+  }
 
   stableSort(out, (a, b) {
     if (foldersFirst && a.type != b.type) {
@@ -100,6 +131,8 @@ List<FileEntry> sortEntries(
         cmp = a.mode.compareTo(b.mode);
       case SortKey.owner:
         cmp = a.ownerName.toLowerCase().compareTo(b.ownerName.toLowerCase());
+      case SortKey.location:
+        cmp = byLocation(a, b);
     }
     if (cmp == 0) return 0;
 
