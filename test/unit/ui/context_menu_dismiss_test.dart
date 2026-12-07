@@ -132,4 +132,50 @@ void main() {
     expect(find.text('Nested'), findsNothing);
     await mouse.removePointer();
   });
+
+  testWidgets('a submenu closed before its first frame does not stay', (
+    tester,
+  ) async {
+    final ctx = await pump(tester);
+    showContextMenu(
+      context: ctx,
+      position: const Offset(20, 20),
+      items: items,
+      onSelect: (_) {},
+    );
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(700, 500));
+
+    await mouse.moveTo(tester.getCenter(find.text('More')));
+    await mouse.moveTo(tester.getCenter(find.text('One')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nested'), findsNothing);
+    await mouse.removePointer();
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('dismissing in the frame a submenu opens clears it', (
+    tester,
+  ) async {
+    final ctx = await pump(tester);
+    showContextMenu(
+      context: ctx,
+      position: const Offset(20, 20),
+      items: items,
+      onSelect: (_) {},
+    );
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(700, 500));
+
+    await mouse.moveTo(tester.getCenter(find.text('More')));
+    dismissAllContextMenus();
+    await tester.pumpAndSettle();
+
+    expect(find.text('One'), findsNothing);
+    expect(find.text('Nested'), findsNothing);
+    await mouse.removePointer();
+  });
 }

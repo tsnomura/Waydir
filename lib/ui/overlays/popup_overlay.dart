@@ -12,6 +12,7 @@ void showPopup({
 }) {
   final overlay = Overlay.of(context);
   late OverlayEntry entry;
+  var removed = false;
 
   entry = OverlayEntry(
     builder: (_) => PopupOverlay(
@@ -19,7 +20,9 @@ void showPopup({
       width: width,
       autoDismiss: autoDismiss,
       onDismiss: () {
-        if (entry.mounted) entry.remove();
+        if (removed) return;
+        removed = true;
+        entry.remove();
       },
       builder: builder,
     ),

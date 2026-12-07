@@ -149,7 +149,7 @@ void showContextMenu({
     pendingDismiss = null;
     final hadEntries = entries.isNotEmpty;
     for (final l in entries) {
-      if (l.entry.mounted) l.entry.remove();
+      l.entry.remove();
     }
     entries.clear();
     _sessions.remove(session);
@@ -166,7 +166,7 @@ void showContextMenu({
   void dismissFrom(int depth) {
     while (entries.length > depth) {
       final l = entries.removeLast();
-      if (l.entry.mounted) l.entry.remove();
+      l.entry.remove();
     }
   }
 
