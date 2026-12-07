@@ -170,12 +170,11 @@ class _ListHeader extends StatelessWidget {
               resizeKey: _kColumnWidthsLocationKey,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
+                child: _sortable(
+                  context,
                   t.fileView.columns.location,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.clip,
-                  style: headerStyle,
+                  SortKey.location,
+                  headerStyle,
                 ),
               ),
             ),

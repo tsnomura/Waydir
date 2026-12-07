@@ -310,6 +310,8 @@ class NavigationStore {
     return pending != null ? [pending, ...list] : list;
   });
 
+  bool get showsRecursiveResults => searchActive.value && searchRecursive.value;
+
   bool get _showsSearchResults =>
       searchActive.value && (searchRecursive.value || searchContent.value);
 
