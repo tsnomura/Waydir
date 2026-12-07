@@ -664,18 +664,22 @@ WAYDIR_KEY_TRACE=/path/to/dir waydir # logs to that directory
 
 Two files are appended to, one line per event:
 
-- `key-trace-native.log`: each key as the GTK window and then Flutter's view
-  receive it, with the widget that has GTK focus, whether the window is active,
-  any GTK grab, focus-in/out, focus changes and keymap changes.
+- `key-trace-native.log`: each key at four stages — the raw X event (core or
+  XInput2, with its window and device), GDK's event, the GTK window and
+  Flutter's view — with the widget that has GTK focus, whether the window is
+  active, GTK, device and GDK keyboard grabs, X and GTK focus-in/out, grab
+  breaks, keymap and input-device changes, and any change in grab state
+  (checked every second).
 - `key-trace-dart.log`: each key as Flutter's `HardwareKeyboard` sees it, with
   the focused node (its widget and nearest ancestors) and the non-character
   keys held, plus every change of primary focus.
 
 Printable keys are logged as `char`, so typed text (including in the built-in
-terminal) is not recorded. Compare the two files by timestamp: keys missing
-from the native log never reached GTK, keys in the native log but not the
-Dart log were lost in the engine, and keys in both with an unexpected focus
-point at Waydir's own focus handling.
+terminal) is not recorded. Compare the stages by timestamp: no `x11` line
+means X never delivered the key to Waydir; `x11` without `gdk` means GDK
+dropped it; `gdk` without `window` means GTK routed it elsewhere (see the
+grab fields); `view` without a Dart line means the engine lost it; and keys
+in both files with an unexpected focus point at Waydir's own focus handling.
 
 ## LaTeX math in the Markdown preview
 
