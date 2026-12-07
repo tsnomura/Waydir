@@ -51,9 +51,13 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
 
     final overlay = Overlay.of(context);
     late OverlayEntry entry;
+    var removed = false;
 
     void dismiss() {
-      if (entry.mounted) entry.remove();
+      if (!removed) {
+        removed = true;
+        entry.remove();
+      }
       if (mounted) setState(() => _open = false);
     }
 

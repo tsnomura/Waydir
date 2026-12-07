@@ -12,12 +12,15 @@ void showToast({
   if (overlay == null) return;
 
   late OverlayEntry entry;
+  var removed = false;
 
   entry = OverlayEntry(
     builder: (_) => _ToastEntry(
       message: message,
       onDismiss: () {
-        if (entry.mounted) entry.remove();
+        if (removed) return;
+        removed = true;
+        entry.remove();
       },
       duration: duration,
     ),
