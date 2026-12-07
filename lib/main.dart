@@ -17,6 +17,7 @@ import 'core/fs/fs_backend.dart';
 import 'core/fs/fs_worker_pool.dart';
 import 'core/fs/local_fs.dart';
 import 'core/fs/sftp_fs.dart';
+import 'core/keyboard/key_trace.dart';
 import 'core/logging/app_logger.dart';
 import 'core/platform/app_activity.dart';
 import 'core/settings/settings_store.dart';
@@ -59,6 +60,7 @@ void main(List<String> args) async {
       }
 
       await AppLogger.instance.init();
+      await KeyTrace.startFromEnvironment();
 
       FlutterError.onError = (details) {
         log.error('flutter', details.exceptionAsString(), stack: details.stack);

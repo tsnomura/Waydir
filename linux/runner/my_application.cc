@@ -6,6 +6,7 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
+#include "key_trace.h"
 #include "system_scale.h"
 #include "window/window.h"
 
@@ -97,6 +98,7 @@ static void my_application_activate(GApplication* application) {
                           waydir_window::kHideOnStartup);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
+  key_trace_install(window, GTK_WIDGET(view));
 }
 
 // Implements GApplication::local_command_line.

@@ -10,6 +10,7 @@ add_subdirectory("window")
 
 add_executable(${BINARY_NAME}
   "main.cc"
+  "key_trace.cc"
   "my_application.cc"
   "system_scale.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"

@@ -651,6 +651,32 @@ without the defines shows only the upstream version. Commit: `7d48104`.
 
 Relevant commits: `6e394a6`, `fb688fb`.
 
+## Key trace for lost keyboard input (Linux)
+
+Over Xpra, Waydir sometimes stops taking keys while the mouse still works and
+other windows still get keys; only a restart reliably brings them back. To see
+where the keys stop, start Waydir with `WAYDIR_KEY_TRACE` set:
+
+```sh
+WAYDIR_KEY_TRACE=1 waydir            # logs to <support dir>/logs
+WAYDIR_KEY_TRACE=/path/to/dir waydir # logs to that directory
+```
+
+Two files are appended to, one line per event:
+
+- `key-trace-native.log`: each key as the GTK window and then Flutter's view
+  receive it, with the widget that has GTK focus, whether the window is active,
+  any GTK grab, focus-in/out, focus changes and keymap changes.
+- `key-trace-dart.log`: each key as Flutter's `HardwareKeyboard` sees it, with
+  the focused node (its widget and nearest ancestors) and the non-character
+  keys held, plus every change of primary focus.
+
+Printable keys are logged as `char`, so typed text (including in the built-in
+terminal) is not recorded. Compare the two files by timestamp: keys missing
+from the native log never reached GTK, keys in the native log but not the
+Dart log were lost in the engine, and keys in both with an unexpected focus
+point at Waydir's own focus handling.
+
 ## LaTeX math in the Markdown preview
 
 `$...$` (inline) and `$$...$$` (block, one line or multi-line) render as
