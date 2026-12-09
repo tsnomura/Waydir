@@ -19,6 +19,7 @@ import '../../core/settings/settings_store.dart';
 import '../../i18n/strings.g.dart';
 import '../../ui/overlays/notification_store.dart';
 import '../../ui/theme/app_theme.dart';
+import '../quick_look/generators/input_processes.dart';
 import '../quick_look/player/playback_registry.dart';
 import '../tags/tag_store.dart';
 import 'sftp_task_executor.dart';
@@ -572,6 +573,7 @@ class OperationStore {
       }
     } else if (task.status == TaskStatus.queued) {
       _queue.removeWhere((t) => t.id == id);
+      _unholdInputs(task);
       task.status = TaskStatus.cancelled;
       task.endTime = DateTime.now();
       _updateTask(task);
@@ -728,11 +730,21 @@ class OperationStore {
   static const _playbackReleaseTimeout = Duration(seconds: 5);
 
   final _playbackReleases = <Object, Future<void>>{};
+  final _heldInputs = <Object, Set<String>>{};
 
   void _stopQuickLookPlaybackFor(FileTask task) {
     final paths = _playbackPathsAffectedBy(task);
     if (paths.isEmpty) return;
-    _playbackReleases[task.id] = PlaybackRegistry.instance.stopForPaths(paths);
+    _heldInputs[task.id] = paths;
+    _playbackReleases[task.id] = Future.wait([
+      PlaybackRegistry.instance.stopForPaths(paths),
+      InputProcesses.release(paths),
+    ]);
+  }
+
+  void _unholdInputs(FileTask task) {
+    final paths = _heldInputs.remove(task.id);
+    if (paths != null) InputProcesses.unhold(paths);
   }
 
   Future<void> _awaitPlaybackRelease(FileTask task) async {
@@ -826,7 +838,11 @@ class OperationStore {
     final task = _queue.removeAt(0);
 
     await _awaitPlaybackRelease(task);
-    if (task.status != TaskStatus.cancelled) await _executeTask(task);
+    try {
+      if (task.status != TaskStatus.cancelled) await _executeTask(task);
+    } finally {
+      _unholdInputs(task);
+    }
 
     _currentWorker = null;
     _currentTaskId = null;

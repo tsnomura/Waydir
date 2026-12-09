@@ -16,6 +16,7 @@ import '../../../utils/concurrency_gate.dart';
 import 'generator_cache_location.dart';
 import 'generator_def.dart';
 import 'generator_registry.dart';
+import 'input_processes.dart';
 
 /// Runs the generator matching [entry]'s extension, if any, and returns the
 /// path to a cached preview image. Returns null when there is no matching
@@ -297,6 +298,7 @@ class GeneratorRunner {
         def.timeout,
         stdoutPath: def.captureStdout ? tmpPath : null,
         abort: abort,
+        input: entry.realPath,
       );
       if (result.cancelled) {
         await _tryDelete(tmpPath);
@@ -398,7 +400,13 @@ class GeneratorRunner {
         .map((arg) => arg.replaceAll('%INPUT%', entry.realPath))
         .toList();
     try {
-      final result = await _run(def.probeCmd!, args, def.timeout);
+      final result = await _run(
+        def.probeCmd!,
+        args,
+        def.timeout,
+        input: entry.realPath,
+      );
+      if (result.cancelled) return null;
       if (result.timedOut) {
         log.warn(
           'quick-look',
@@ -571,14 +579,19 @@ Future<_ProcessResult> _run(
   Duration timeout, {
   String? stdoutPath,
   CancelToken? abort,
+  String? input,
 }) async {
   await _processGate.acquire();
   try {
-    if (abort != null && abort.isCancelled) {
+    if ((abort != null && abort.isCancelled) ||
+        (input != null && InputProcesses.isHeld(input))) {
       return const _ProcessResult(-1, false, '', '', cancelled: true);
     }
     final process = await Process.start(cmd, args);
     abort?.onCancel(() => _killTree(process));
+    final tracked = input == null
+        ? null
+        : InputProcesses.track(input, process, _killTree);
     final stdoutBuf = StringBuffer();
     final stderrTail = StringBuffer();
     final Future<void> stdoutDone;
@@ -616,7 +629,8 @@ Future<_ProcessResult> _run(
       timedOut,
       stdoutBuf.toString(),
       stderrTail.toString(),
-      cancelled: abort != null && abort.isCancelled,
+      cancelled:
+          (abort != null && abort.isCancelled) || (tracked?.released ?? false),
     );
   } finally {
     _processGate.release();
