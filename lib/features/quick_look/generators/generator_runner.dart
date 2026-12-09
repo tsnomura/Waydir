@@ -13,6 +13,7 @@ import '../../../core/platform/app_dirs.dart';
 import '../../../ui/theme/app_theme.dart';
 import '../../../utils/cancel_token.dart';
 import '../../../utils/concurrency_gate.dart';
+import '../../../utils/process_tree.dart';
 import 'generator_cache_location.dart';
 import 'generator_def.dart';
 import 'generator_registry.dart';
@@ -552,20 +553,6 @@ class _ProcessResult {
   });
 }
 
-void _killTree(Process process) {
-  if (Platform.isWindows) {
-    unawaited(
-      Process.run('taskkill', [
-        '/PID',
-        '${process.pid}',
-        '/T',
-        '/F',
-      ]).then((_) {}, onError: (_) {}),
-    );
-  }
-  process.kill();
-}
-
 final _processGate = ConcurrencyGate(Platform.numberOfProcessors.clamp(2, 4));
 
 /// Spawns [cmd], draining stdout/stderr as they're produced. Not draining
@@ -588,10 +575,10 @@ Future<_ProcessResult> _run(
       return const _ProcessResult(-1, false, '', '', cancelled: true);
     }
     final process = await Process.start(cmd, args);
-    abort?.onCancel(() => _killTree(process));
+    abort?.onCancel(() => unawaited(killProcessTree(process)));
     final tracked = input == null
         ? null
-        : InputProcesses.track(input, process, _killTree);
+        : InputProcesses.track(input, process, killProcessTree);
     final stdoutBuf = StringBuffer();
     final stderrTail = StringBuffer();
     final Future<void> stdoutDone;
@@ -617,7 +604,7 @@ Future<_ProcessResult> _run(
       timeout,
       onTimeout: () {
         timedOut = true;
-        _killTree(process);
+        unawaited(killProcessTree(process));
 
         return -1;
       },

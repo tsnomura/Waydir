@@ -21,7 +21,7 @@ class InputProcesses {
   static InputProcess track(
     String path,
     Process process,
-    void Function(Process) kill,
+    Future<void> Function(Process) kill,
   ) {
     final key = _key(path);
     final tracked = InputProcess._(process, kill);
@@ -38,16 +38,15 @@ class InputProcesses {
   /// Holds [paths] until [unhold], kills every process reading them and
   /// completes once those have exited.
   static Future<void> release(Iterable<String> paths) {
-    final exits = <Future<int>>[];
+    final kills = <Future<void>>[];
     for (final key in paths.map(_key).toSet()) {
       _holds[key] = (_holds[key] ?? 0) + 1;
       for (final tracked in _running[key] ?? const <InputProcess>{}) {
-        tracked._release();
-        exits.add(tracked.process.exitCode);
+        kills.add(tracked._release());
       }
     }
 
-    return Future.wait(exits);
+    return Future.wait(kills);
   }
 
   static void unhold(Iterable<String> paths) {
@@ -73,16 +72,12 @@ class InputProcess {
   InputProcess._(this.process, this._kill);
 
   final Process process;
-  final void Function(Process) _kill;
-  bool _released = false;
+  final Future<void> Function(Process) _kill;
+  Future<void>? _killing;
 
   /// Whether a file operation stopped this process; its result then counts
   /// as cancelled, not as a failure of the generator.
-  bool get released => _released;
+  bool get released => _killing != null;
 
-  void _release() {
-    if (_released) return;
-    _released = true;
-    _kill(process);
-  }
+  Future<void> _release() => _killing ??= _kill(process);
 }

@@ -3,10 +3,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:waydir/features/quick_look/generators/input_processes.dart';
+import 'package:waydir/utils/process_tree.dart';
 
 Future<Process> _holdOpen(String path) {
   if (Platform.isWindows) {
-    return Process.start('powershell', [
+    return Process.start('cmd', [
+      '/c',
+      'powershell',
       '-NoProfile',
       '-Command',
       "\$f = [IO.File]::Open('$path', 'Open', 'Read', 'Read'); "
@@ -36,9 +39,9 @@ void main() {
 
   tearDown(() => root.deleteSync(recursive: true));
 
-  test('release kills the readers so the file can be deleted', () async {
+  test('release kills readers started through a launcher', () async {
     final process = await _holdOpen(file.path);
-    final tracked = InputProcesses.track(file.path, process, (p) => p.kill());
+    final tracked = InputProcesses.track(file.path, process, killProcessTree);
     await _ready(process);
     if (Platform.isWindows) {
       expect(file.deleteSync, throwsA(isA<FileSystemException>()));
