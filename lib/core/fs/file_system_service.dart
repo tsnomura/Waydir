@@ -2290,6 +2290,10 @@ class FileSystemService {
           msg.contains('ERROR_NOT_SAME_DEVICE')) {
         return t.errors.crossDevice;
       }
+      final os = e.osError;
+      if (e.message.isNotEmpty && os != null && os.message.isNotEmpty) {
+        return '${e.message}: ${os.message.trim()} (${os.errorCode})';
+      }
       if (e.message.isNotEmpty) return e.message;
     }
     if (msg.length > 120) return '${msg.substring(0, 117)}...';
