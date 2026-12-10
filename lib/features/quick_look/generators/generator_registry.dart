@@ -20,19 +20,22 @@ class GeneratorRegistry {
 
   static final GeneratorRegistry instance = GeneratorRegistry._();
 
-  final _byExtension = <String, GeneratorDef>{};
-  final _byFence = <String, GeneratorDef>{};
+  final _byExtension = <String, List<GeneratorDef>>{};
+  final _byFence = <String, List<GeneratorDef>>{};
 
-  GeneratorDef? forExtension(String extension, GeneratorUse use) {
-    final def = _byExtension[extension.toLowerCase()];
+  GeneratorDef? forExtension(String extension, GeneratorUse use) =>
+      _firstFor(_byExtension[extension.toLowerCase()], use);
 
-    return def != null && def.usedFor(use) ? def : null;
-  }
+  GeneratorDef? forFence(String language) =>
+      _firstFor(_byFence[language.toLowerCase()], GeneratorUse.markdown);
 
-  GeneratorDef? forFence(String language) {
-    final def = _byFence[language.toLowerCase()];
+  static GeneratorDef? _firstFor(List<GeneratorDef>? defs, GeneratorUse use) {
+    if (defs == null) return null;
+    for (final def in defs) {
+      if (def.usedFor(use)) return def;
+    }
 
-    return def != null && def.usedFor(GeneratorUse.markdown) ? def : null;
+    return null;
   }
 
   Future<void> load() async {
@@ -42,12 +45,14 @@ class GeneratorRegistry {
     final dir = Directory(dirPath);
     try {
       if (!await dir.exists()) return;
-      await for (final entity in dir.list()) {
-        if (entity is! File ||
-            p.extension(entity.path).toLowerCase() != '.json') {
-          continue;
-        }
-        await _loadFile(entity);
+      final files = <File>[
+        await for (final entity in dir.list())
+          if (entity is File &&
+              p.extension(entity.path).toLowerCase() == '.json')
+            entity,
+      ]..sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
+      for (final file in files) {
+        await _loadFile(file);
       }
     } catch (error, stack) {
       log.warn(
@@ -60,19 +65,40 @@ class GeneratorRegistry {
   }
 
   @visibleForTesting
-  void registerForTesting(GeneratorDef def) {
-    for (final ext in def.extensions) {
-      _byExtension[ext] = def;
-    }
-    for (final fence in def.fences) {
-      _byFence[fence] = def;
-    }
-  }
+  void registerForTesting(GeneratorDef def) => _register(def);
 
   @visibleForTesting
   void clearForTesting() {
     _byExtension.clear();
     _byFence.clear();
+  }
+
+  void _register(GeneratorDef def) {
+    for (final ext in def.extensions) {
+      _add(_byExtension, ext, def, '.$ext');
+    }
+    for (final fence in def.fences) {
+      _add(_byFence, fence, def, '```$fence');
+    }
+  }
+
+  static void _add(
+    Map<String, List<GeneratorDef>> map,
+    String key,
+    GeneratorDef def,
+    String label,
+  ) {
+    final defs = map.putIfAbsent(key, () => []);
+    for (final use in def.uses) {
+      final existing = _firstFor(defs, use);
+      if (existing == null) continue;
+      log.warn(
+        'quick-look',
+        'generator "${def.id}" not used for ${use.key} on $label: already '
+            'handled by "${existing.id}"',
+      );
+    }
+    defs.add(def);
   }
 
   Future<void> _loadFile(File file) async {
@@ -83,31 +109,7 @@ class GeneratorRegistry {
           'generator file must contain a JSON object',
         );
       }
-      final def = GeneratorDef.fromJson(decoded);
-      for (final ext in def.extensions) {
-        final existing = _byExtension[ext];
-        if (existing != null) {
-          log.warn(
-            'quick-look',
-            'generator "${def.id}" skipped for .$ext: already handled by '
-                '"${existing.id}"',
-          );
-          continue;
-        }
-        _byExtension[ext] = def;
-      }
-      for (final fence in def.fences) {
-        final existing = _byFence[fence];
-        if (existing != null) {
-          log.warn(
-            'quick-look',
-            'generator "${def.id}" skipped for ```$fence: already handled by '
-                '"${existing.id}"',
-          );
-          continue;
-        }
-        _byFence[fence] = def;
-      }
+      _register(GeneratorDef.fromJson(decoded));
     } catch (error, stack) {
       log.warn(
         'quick-look',
