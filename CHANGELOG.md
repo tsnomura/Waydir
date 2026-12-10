@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0-tn.1] - 2026-12-10
+
+First numbered release of the personal fork, based on upstream 0.23.0. It covers everything since `v0.23.0-test6`.
+
+### Added
+- Quick Look: in-app video playback with a seek slider (also for in-app audio) and a global mute toggle.
+- Quick Look: image, video and audio details in the info pane.
+- Quick Look: find in file, including in rendered Markdown, and following Markdown links with a back button.
+- Quick Look: Ctrl+wheel text zoom, and UTF-16 text preview that keeps the encoding on save.
+- Quick Look: auto-reload when the file changes, and F6 to toggle edit mode.
+- Quick Look window: step through sibling files, scroll with page and arrow keys, and a maximize button.
+- Markdown preview: LaTeX-style math, Mermaid diagrams, and images and fenced blocks rendered through preview generators.
+- Preview generators: per-use toggles (Quick Look, Thumbnail, Markdown) in a new Generators preferences tab.
+- Preview generators: several generators can share an extension, and each use goes to the first one that has it on.
+- Preview generators: a rendered/source toggle for text files they render; output cached on the source file's device; runs can be cancelled.
+- PDF thumbnails and Markdown PDF embeds through pdfium, also on Windows.
+- Compare: a sync summary before syncing, exclude patterns with per-folder overrides, and status that shows up as results arrive.
+- Compare: F8 / Shift+F8 compare keys and tree expansion synced between panes.
+- Side panel with terminal tabs and Quick Look to the right of the panes.
+- Tabs: scroll the tab strip with the wheel or overflow arrows, and drag tabs between panes.
+- Keyboard: F10 menu popup and keyboard navigation of the sidebar.
+- Keyboard: list/tree/grid shortcuts, Ctrl+N for a new folder, and every menu command in the command palette.
+- Search: Ctrl+Shift+F toggles recursive search while typing, and view shortcuts work from the search box.
+- Search: recursive and content searches rerun on reload, and recursive results can be sorted by location.
+- File list: size bars and an automatic, resizable column width mode.
+- Sidebar: drive used and total space shown as numbers.
+- Archives: password-protected ZIP compression, and lock badges for encrypted archives.
+- Open With dialog built on launchers, falling back to the OS app chooser.
+- Windows: accept virtual files dropped from Explorer (MTP devices), and list pane folders under This PC for file dialogs.
+- Reduce-motion setting.
+- Tag views remember the folder they were opened from.
+- Plugins: access to marks, cursor and location, focus/navigate calls, and `waydir.terminal` with a send-to-terminal plugin.
+- `wd` reuses an open tab and puts the cursor on a file argument.
+- Open a linked Waydir instance's folder over SFTP.
+- The status bar and About show the fork's build version.
+
+### Changed
+- File operations act on the marked items if there are any, otherwise on the cursor item, with a warning when the marks don't include it.
+- File list zoom applies to the grid only.
+- The built-in bulk copy is replaced by the send-to-terminal plugin.
+- File system, SFTP, drive, bookmark and git work moved off the UI thread, and the file list rebuilds less, for a more responsive UI.
+
+### Fixed
+- Moving or deleting a file shown in Quick Look no longer fails because a player or generator still holds it.
+- File operation errors show the OS message and code.
+- Archive extraction streams to disk and verifies CRCs, and multi-file 7-Zip drops are accepted.
+- SFTP: rename uses posix-rename when available, and SSH keys and the default user are found on Windows.
+- Context submenus no longer linger after their menu closes.
+- `--version` and `--help` work from any shell.
+- The terminal sends Ctrl+[, Ctrl+\ and Ctrl+] as control codes.
+- A startup failure from the `tag_origin` database migration.
+
 ## [0.23.0] - 2026-07-18
 
 ### Added
