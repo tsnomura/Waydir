@@ -42,4 +42,23 @@ void main() {
     expect(registry.forExtension('pdf', GeneratorUse.markdown), isNull);
     expect(registry.forFence('pdfsrc'), isNull);
   });
+
+  test('each use goes to the first generator that has it on', () {
+    final registry = GeneratorRegistry.instance;
+    registry.registerForTesting(
+      GeneratorDef.fromJson({...base(), 'id': 'full', 'thumbnail': false}),
+    );
+    registry.registerForTesting(
+      GeneratorDef.fromJson({
+        ...base(),
+        'id': 'small',
+        'fences': ['pdfsmall'],
+      }),
+    );
+
+    expect(registry.forExtension('pdf', GeneratorUse.quickLook)?.id, 'full');
+    expect(registry.forExtension('pdf', GeneratorUse.thumbnail)?.id, 'small');
+    expect(registry.forExtension('pdf', GeneratorUse.markdown)?.id, 'full');
+    expect(registry.forFence('pdfsmall')?.id, 'small');
+  });
 }

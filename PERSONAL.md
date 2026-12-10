@@ -2968,6 +2968,12 @@ moving its JSON out of the folder. Now each use can be switched off:
 Typical PDF setup: `mutool` generator with only Thumbnail on, so Quick Look
 gets pdfium's scrolling multi-page view.
 
+Several generators can claim the same extension. Each lookup takes the first
+one, by file name, that has that use on, so one generator can serve the grid
+and another Quick Look (e.g. the embedded Office thumbnail for the grid,
+ibisOffice's `--export png` for Quick Look), and the chips switch between
+them. A use claimed by an earlier file is logged and left to it.
+
 Relevant commits: `59dc086`, `52be9af`.
 
 ## `--version` / `--help` from any shell, even without a display
