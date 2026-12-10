@@ -628,6 +628,13 @@ build output, so the zip lacked it.
 
 Relevant commits: `adda063`, `0433234`, `a023f13`.
 
+Fork releases are tagged `v<upstream version>-tn.<N>` (`v0.23.0-tn.1`,
+then `tn.2`, …, restarting at `tn.1` on a new upstream base), and trial
+builds add `-test<N>` (`v0.23.0-tn.2-test1`). Only tags containing `test`
+are published as pre-releases. The pubspec version stays at upstream's: the
+update check compares it against upstream's releases, and a semver
+pre-release there would rank below upstream's own `0.23.0`.
+
 The status bar shows it too: `Waydir v0.23.0 · 14d881c`, the short commit
 with a `+` when the build was dirty (`AppInfo.personalShortLabel`), and a
 tooltip with describe · branch · date (`personalDetails`). A plain build
