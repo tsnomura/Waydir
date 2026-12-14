@@ -250,7 +250,7 @@ Map<String, _CompareItem> _mapByRelativePath(
 }
 
 String compareRelativePath(String root, String path) {
-  // `package:path`'s relative()/normalize() assume a real OS path 窶・on
+  // `package:path`'s relative()/normalize() assume a real OS path —on
   // Windows in particular, the `:` in `sftp://host:port/...` gets
   // misparsed as a drive-letter separator. Scheme-aware roots split on
   // segments instead, the same way PlatformPaths.join/parentOf/segments

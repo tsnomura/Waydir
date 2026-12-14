@@ -1811,7 +1811,7 @@ class _SidebarOperationsButtonState extends State<_SidebarOperationsButton> {
 
         if (widget.collapsed) {
           return Tooltip(
-            message: '${t.toolbar.operations} ﾂｷ $progressText',
+            message: '${t.toolbar.operations} · $progressText',
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               onEnter: (_) => setState(() => _hovered = true),
@@ -1905,7 +1905,7 @@ class _SidebarOperationsButtonState extends State<_SidebarOperationsButton> {
                         const SizedBox(width: 6),
                         Text(
                           activeCount > 1
-                              ? '$progressText ﾂｷ $activeCount'
+                              ? '$progressText · $activeCount'
                               : progressText,
                           style: context.txt.caption.copyWith(
                             color: AppColors.fgAccent,
