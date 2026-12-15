@@ -3332,3 +3332,18 @@ slider plus `elapsed / total` time.
   generator shows a music-note icon.
 - `docs/examples/generators/audio-waveform` now renders the whole file
   (`showwavespic` without `-ss`/`-t`, timeout 30 s).
+
+## File list: folders deleted and recreated outside Waydir
+
+A shown folder that was deleted and recreated by another program (a script
+doing `rm -rf out; mkdir out`) stayed on "Folder is empty" although it had
+files again. The watch dies with the old folder, but the watcher kept it as
+active, so the new folder at the same path was never watched, and F5 only
+listed it once.
+
+- `DirectoryWatcherService` now treats the end of the watch, and a delete or
+  move of the watched folder itself, as a lost watch. It checks every 500 ms
+  until the path exists again, then watches it and reloads the list.
+- Files created between listing a folder and starting its watch were missed.
+  The folder's modification time is compared before and after, and the list
+  is reloaded if it changed.

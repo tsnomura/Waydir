@@ -1250,6 +1250,7 @@ class NavigationStore {
     final token = ++_loadToken;
     final pendingSort = _pendingSort;
     final state = _loadFolderState(path);
+    Future<DateTime?>? listedAt;
     batch(() {
       isLoading.value = true;
       trashAccessDenied.value = false;
@@ -1308,6 +1309,7 @@ class NavigationStore {
 
         return;
       } else {
+        listedAt = _folderModified(path);
         entries = await FileSystemService.listDirectory(path);
       }
       if (!await _publishFolder(entries, token, pendingSort, state)) {
@@ -1320,11 +1322,14 @@ class NavigationStore {
           PlatformPaths.isNetworkPath(path)) {
         _watcher.stop();
       } else {
-        _watcher.watch(
+        final started = _watcher.watch(
           path,
           (changed, fullReload) => _onWatcherEvent(path, changed, fullReload),
         );
         gitStatus.watchPath(path);
+        if (started && await _folderModified(path) != await listedAt) {
+          if (token == _loadToken) _onExternalChange(path);
+        }
       }
     } catch (e) {
       if (token != _loadToken) return;
@@ -1367,6 +1372,13 @@ class NavigationStore {
       });
       _watcher.stop();
     }
+  }
+
+  static Future<DateTime?> _folderModified(String path) async {
+    if (PlatformPaths.isNetworkPath(path)) return null;
+    final stat = await FileStat.stat(path);
+
+    return stat.type == FileSystemEntityType.directory ? stat.modified : null;
   }
 
   void _publishEntries(List<FileEntry> entries) {
