@@ -545,6 +545,22 @@ class AppShortcuts {
       alt: true,
     ),
     ShortcutDef(
+      id: 'tree_expand_level',
+      label: () => '',
+      group: ShortcutGroup.view,
+      key: LogicalKeyboardKey.arrowRight,
+      ctrl: true,
+      shift: true,
+    ),
+    ShortcutDef(
+      id: 'tree_collapse_all',
+      label: () => '',
+      group: ShortcutGroup.view,
+      key: LogicalKeyboardKey.arrowLeft,
+      ctrl: true,
+      shift: true,
+    ),
+    ShortcutDef(
       id: 'switch_pane',
       label: () => '',
       group: ShortcutGroup.panes,

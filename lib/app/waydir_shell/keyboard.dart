@@ -502,6 +502,18 @@ mixin _WaydirKeyboardMixin
       return KeyEventResult.handled;
     }
 
+    if (treeMode && AppShortcuts.matches('tree_expand_level', key)) {
+      store.expandTreeLevel();
+
+      return KeyEventResult.handled;
+    }
+
+    if (treeMode && AppShortcuts.matches('tree_collapse_all', key)) {
+      store.collapseTree();
+
+      return KeyEventResult.handled;
+    }
+
     if (AppShortcuts.matches('toggle_size_bars', key)) {
       store.toggleSizeBars();
 

@@ -238,6 +238,12 @@ class Translations$menu$en {
 	/// en: 'Dual Pane Mode'
 	String get dualPaneMode => 'Dual Pane Mode';
 
+	/// en: 'Expand All One More Level'
+	String get treeExpandLevel => 'Expand All One More Level';
+
+	/// en: 'Collapse All Folders'
+	String get treeCollapseAll => 'Collapse All Folders';
+
 	/// en: 'Toggle Terminal'
 	String get toggleTerminal => 'Toggle Terminal';
 
@@ -1110,6 +1116,12 @@ class Translations$keybindings$en {
 
 	/// en: 'Switch to grid view'
 	String get viewModeGrid => 'Switch to grid view';
+
+	/// en: 'Expand all folders one more level (tree view)'
+	String get treeExpandLevel => 'Expand all folders one more level (tree view)';
+
+	/// en: 'Collapse all folders (tree view)'
+	String get treeCollapseAll => 'Collapse all folders (tree view)';
 
 	/// en: 'Copy'
 	String get copy => 'Copy';
@@ -4774,6 +4786,8 @@ extension on Translations {
 			'menu.eject' => 'Eject',
 			'menu.disconnect' => 'Disconnect',
 			'menu.dualPaneMode' => 'Dual Pane Mode',
+			'menu.treeExpandLevel' => 'Expand All One More Level',
+			'menu.treeCollapseAll' => 'Collapse All Folders',
 			'menu.toggleTerminal' => 'Toggle Terminal',
 			'menu.newTerminalTab' => 'New Terminal Tab',
 			'menu.closeTerminalTab' => 'Close Terminal Tab',
@@ -5240,10 +5254,10 @@ extension on Translations {
 			'help.popOutUnavailable' => 'Could not open the tutorial in a separate window',
 			'help.groups.gettingStarted.title' => 'Getting Started',
 			'help.groups.gettingStarted.welcome.title' => 'Welcome to Waydir',
-			'help.groups.gettingStarted.welcome.body' => 'Waydir is a fast, keyboard-driven file manager. This guide walks through everything from basic navigation to remote servers, the terminal and customization.\n\n- Use the tree on the left to jump between topics.\n- Most actions have a keyboard shortcut, shown inline as `Ctrl+C`.\n- Every shortcut can be rebound in **Preferences -> Keyboard**.\n\nPick a topic to get started, or read straight through from the top.',
-			'help.groups.gettingStarted.interface.title' => 'The Interface',
 			_ => null,
 		} ?? switch (path) {
+			'help.groups.gettingStarted.welcome.body' => 'Waydir is a fast, keyboard-driven file manager. This guide walks through everything from basic navigation to remote servers, the terminal and customization.\n\n- Use the tree on the left to jump between topics.\n- Most actions have a keyboard shortcut, shown inline as `Ctrl+C`.\n- Every shortcut can be rebound in **Preferences -> Keyboard**.\n\nPick a topic to get started, or read straight through from the top.',
+			'help.groups.gettingStarted.interface.title' => 'The Interface',
 			'help.groups.gettingStarted.interface.body' => 'The window is built from a few simple parts.\n\n- **Sidebar** - bookmarks, drives and remote locations. Toggle it with `Ctrl+B`.\n- **Tab strip** - one tab per open folder.\n- **Breadcrumb bar** - the current path; click any segment to jump there.\n- **File list** - the main view, in list, tree or grid mode.\n- **Status bar** - item counts, selection size and operation progress.',
 			'help.groups.gettingStarted.keyboardBasics.title' => 'Keyboard-First Basics',
 			'help.groups.gettingStarted.keyboardBasics.body' => 'Waydir is designed to be driven from the keyboard.\n\n- `↑` / `↓` move the cursor; `Enter` opens; `Backspace` goes up.\n- Start typing to jump to a matching file (type-ahead).\n- `Ctrl+F` searches, `Space` previews, `F2` renames.\n- Almost nothing requires the mouse - and every binding is customizable.',
@@ -5397,6 +5411,8 @@ extension on Translations {
 			'keybindings.viewModeList' => 'Switch to list view',
 			'keybindings.viewModeTree' => 'Switch to tree view',
 			'keybindings.viewModeGrid' => 'Switch to grid view',
+			'keybindings.treeExpandLevel' => 'Expand all folders one more level (tree view)',
+			'keybindings.treeCollapseAll' => 'Collapse all folders (tree view)',
 			'keybindings.copy' => 'Copy',
 			'keybindings.cut' => 'Cut',
 			'keybindings.paste' => 'Paste',
@@ -5752,12 +5768,12 @@ extension on Translations {
 			'dialog.confirmTrashTitle' => 'Move to Trash?',
 			'dialog.confirmTrashSingle' => ({required Object name}) => 'Move "${name}" to Trash?',
 			'dialog.confirmTrashMultiple' => ({required Object count}) => 'Move ${count} items to Trash?',
+			_ => null,
+		} ?? switch (path) {
 			'dialog.marksExcludeCursor' => ({required Object count, required Object name}) => 'This acts on ${count} marked items, not "${name}" under the cursor:',
 			'dialog.andMore' => ({required Object count}) => '…and ${count} more',
 			'dialog.copy' => 'Copy',
 			'dialog.move' => 'Move',
-			_ => null,
-		} ?? switch (path) {
 			'dialog.confirmCopyTitle' => 'Copy items?',
 			'dialog.confirmCopySingle' => ({required Object name, required Object dest}) => 'Copy "${name}" to ${dest}?',
 			'dialog.confirmCopyMultiple' => ({required Object count, required Object dest}) => 'Copy ${count} items to ${dest}?',

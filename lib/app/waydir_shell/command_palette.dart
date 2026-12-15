@@ -41,6 +41,7 @@ mixin _WaydirCommandPaletteMixin
     final tabCount = _shell.activePane.value!.tabs.tabs.value.length;
     final selected = store.selectedCount.value;
     final comparing = _shell.compare.active.value;
+    final treeMode = SettingsStore.instance.fileViewMode.value == 'tree';
 
     final base = [
       _cmd('go_back', store.goBack, enabled: store.canGoBack.value),
@@ -160,6 +161,8 @@ mixin _WaydirCommandPaletteMixin
       _cmd('view_mode_list', () => _setViewMode('list')),
       _cmd('view_mode_tree', () => _setViewMode('tree')),
       _cmd('view_mode_grid', () => _setViewMode('grid')),
+      _cmd('tree_expand_level', store.expandTreeLevel, enabled: treeMode),
+      _cmd('tree_collapse_all', store.collapseTree, enabled: treeMode),
       _cmd('file_list_zoom_in', SettingsStore.instance.increaseFileListScale),
       _cmd('file_list_zoom_out', SettingsStore.instance.decreaseFileListScale),
       _cmd('file_list_zoom_reset', SettingsStore.instance.resetFileListScale),
