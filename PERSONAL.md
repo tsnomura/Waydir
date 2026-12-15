@@ -1981,6 +1981,13 @@ in the same area (header stays lit, terminal tabs remain clickable).
 - The View menu has a **Quick Look Pane** check item (also in the macOS
   menu bar): checked while the active pane's slot shows the Quick Look tab
   and the strip is visible; selecting it toggles the pane like `Ctrl`+`Space`.
+- Opening the floating Quick Look pauses whatever the bottom or side panel
+  is playing, so the two never play at once. While it's open, moving the
+  cursor to another file leaves the panel paused on that file. Closing it
+  doesn't resume the panel: like a pause on lost focus, a click does. The
+  panel starts playing on its own again at the next cursor move.
+  `PlaybackRegistry` counts open dialogs and suspends the controllers
+  registered with `panel: true`.
 
 Relevant commits: `d0c1157`, `6b6f41b` (View menu item).
 
