@@ -760,7 +760,7 @@ class _GridTileState extends State<_GridTile> with FileItemState<_GridTile> {
                       child: Text(
                         entry.type == FileItemType.folder
                             ? entry.kind
-                            : '${entry.kind} ﾂｷ ${formatBytes(entry.size)}',
+                            : '${entry.kind} · ${formatBytes(entry.size)}',
                         maxLines: 1,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
@@ -963,7 +963,7 @@ class _ResolvedThumbnailState extends State<_ResolvedThumbnail> {
     super.didUpdateWidget(oldWidget);
     // GridView.builder reuses this State at the same tree position when the
     // grid's file list changes underneath it (sort, refresh, filter) without
-    // a per-file key 窶・without this check, a resolved thumbnail path from
+    // a per-file key —without this check, a resolved thumbnail path from
     // the old file would keep rendering under the new one's tile.
     if (oldWidget.entry.realPath != widget.entry.realPath ||
         oldWidget.entry.modifiedMs != widget.entry.modifiedMs ||
