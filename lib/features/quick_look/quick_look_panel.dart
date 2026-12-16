@@ -63,7 +63,7 @@ class _QuickLookPanelState extends State<QuickLookPanel>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _generatorPage.onManualChange = _playback.onManualPageChange;
-    PlaybackRegistry.instance.register(_playback);
+    PlaybackRegistry.instance.register(_playback, panel: true);
     final entry = _resolveEntry();
     _compact = defaultCompactFor(entry);
     _presentationKey = entry?.realPath;

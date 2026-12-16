@@ -75,6 +75,13 @@ class QuickLookPlaybackController {
   double _resumeAt = 0;
   bool _startPaused = false;
   bool _muted = false;
+  bool _suspended = false;
+
+  void setSuspended(bool suspended) {
+    if (suspended == _suspended) return;
+    _suspended = suspended;
+    if (suspended) stopForLifecycle();
+  }
 
   /// Silences playback without pausing it: an in-app video keeps playing at
   /// zero volume, and the external player (which can't change volume once
@@ -117,7 +124,7 @@ class QuickLookPlaybackController {
     _entryTimer?.cancel();
     _pageTimer?.cancel();
     unawaited(_stopEverything());
-    _startPaused = false;
+    _startPaused = _suspended;
     _pendingEntry = entry;
     if (entry == null) return;
     _entryTimer = Timer(_entryDebounce, () => _evaluateAndPlay(entry));

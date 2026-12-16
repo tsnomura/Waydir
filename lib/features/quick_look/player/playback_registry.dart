@@ -14,10 +14,16 @@ class PlaybackRegistry {
   static final PlaybackRegistry instance = PlaybackRegistry._();
 
   final Set<QuickLookPlaybackController> _controllers = {};
+  final Set<QuickLookPlaybackController> _panels = {};
+  int _dialogs = 0;
   void Function()? _muteSub;
 
-  void register(QuickLookPlaybackController controller) {
+  void register(QuickLookPlaybackController controller, {bool panel = false}) {
     _controllers.add(controller);
+    if (panel) {
+      _panels.add(controller);
+      controller.setSuspended(_dialogs > 0);
+    }
     _muteSub ??= effect(() {
       final muted = SettingsStore.instance.quickLookMuteAudio.value;
       untracked(() {
@@ -31,6 +37,23 @@ class PlaybackRegistry {
 
   void unregister(QuickLookPlaybackController controller) {
     _controllers.remove(controller);
+    _panels.remove(controller);
+  }
+
+  void dialogOpened() {
+    _dialogs++;
+    _suspendPanels();
+  }
+
+  void dialogClosed() {
+    _dialogs--;
+    _suspendPanels();
+  }
+
+  void _suspendPanels() {
+    for (final panel in _panels) {
+      panel.setSuspended(_dialogs > 0);
+    }
   }
 
   /// Stops playback on every controller whose shown file is one of [paths].

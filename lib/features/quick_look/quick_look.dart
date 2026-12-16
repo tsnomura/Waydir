@@ -43,6 +43,7 @@ Future<void> showQuickLook({
   QuickLookOpenMenu? onOpenMenu,
 }) {
   final reduceMotion = context.reduceMotion;
+  PlaybackRegistry.instance.dialogOpened();
 
   return showGeneralDialog<void>(
     context: context,
@@ -73,7 +74,7 @@ Future<void> showQuickLook({
         ),
       );
     },
-  );
+  ).whenComplete(PlaybackRegistry.instance.dialogClosed);
 }
 
 class _QuickLook extends StatefulWidget {
