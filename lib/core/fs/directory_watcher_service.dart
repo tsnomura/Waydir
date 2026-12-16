@@ -21,6 +21,7 @@ typedef DirectoryChangeCallback =
 class DirectoryWatcherService {
   static const _debounce = Duration(milliseconds: 100);
   static const _stormThreshold = 64;
+  static const _restartDelay = Duration(milliseconds: 500);
 
   StreamSubscription<FileSystemEvent>? _subscription;
   Timer? _debounceTimer;
@@ -31,16 +32,30 @@ class DirectoryWatcherService {
   final Set<String> _pending = {};
   bool _fullReload = false;
 
-  void watch(String path, DirectoryChangeCallback onChange) {
+  bool watch(String path, DirectoryChangeCallback onChange) {
     if (_watchedPath == path && _subscription != null) {
       _onChange = onChange;
 
-      return;
+      return false;
     }
     stop();
     _watchedPath = path;
     _onChange = onChange;
     _subscribe(path);
+
+    return true;
+  }
+
+  void _lost(String path) {
+    if (_watchedPath != path) return;
+    _subscription?.cancel();
+    _subscription = null;
+    _scheduleRestart(path);
+  }
+
+  void _scheduleRestart(String path) {
+    _restartTimer?.cancel();
+    _restartTimer = Timer(_restartDelay, () => _resubscribeIfPresent(path));
   }
 
   Future<void> _resubscribeIfPresent(String path) async {
@@ -48,9 +63,15 @@ class DirectoryWatcherService {
     final exists = await FileSystemService.directoryExists(
       path,
     ).catchError((Object _) => false);
-    if (exists && _watchedPath == path && _subscription == null) {
-      _subscribe(path);
+    if (_watchedPath != path || _subscription != null) return;
+    if (!exists) {
+      _scheduleRestart(path);
+
+      return;
     }
+    _subscribe(path);
+    _fullReload = true;
+    _scheduleNotify();
   }
 
   void _subscribe(String path) {
@@ -61,9 +82,17 @@ class DirectoryWatcherService {
           .listen(
             (event) {
               if (_watchedPath != path) return;
+              if (event.path == path &&
+                  (event is FileSystemDeleteEvent ||
+                      event is FileSystemMoveEvent)) {
+                _lost(path);
+
+                return;
+              }
               _accumulate(event);
               _scheduleNotify();
             },
+            onDone: () => _lost(path),
             onError: (e) {
               if (_watchedPath != path) return;
               log.warn(
@@ -73,13 +102,7 @@ class DirectoryWatcherService {
               );
               _fullReload = true;
               _scheduleNotify();
-              _subscription?.cancel();
-              _subscription = null;
-              _restartTimer?.cancel();
-              _restartTimer = Timer(
-                const Duration(milliseconds: 500),
-                () => _resubscribeIfPresent(path),
-              );
+              _lost(path);
             },
             cancelOnError: true,
           );
