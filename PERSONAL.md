@@ -1606,6 +1606,27 @@ depending on which code path touched it.
 
 Relevant commit: `94334d0`.
 
+### Expand one more level, collapse all
+
+Two tree-view commands, in the View menu, the command palette and
+Keybindings (`tree_expand_level`, `tree_collapse_all`). They are off in list
+and grid view.
+
+- **Expand one more level** (Ctrl+Shift+→) expands every collapsed folder at
+  the shallowest depth that still has one. Pressing it again goes one level
+  deeper. A tree with some folders already open is first evened out at that
+  depth.
+- **Collapse all** (Ctrl+Shift+←) closes every folder. A cursor inside a
+  folder moves to the top-level folder that contained it.
+- In a linked compare both commands carry over to the other pane.
+- Holding the key down does not repeat, so a long press can't run away into
+  a deep tree.
+
+Children of many folders are now listed together and shown in batches every
+100 ms. Before, each finished folder rebuilt and re-sorted the whole tree.
+The tag lookup is split into chunks, because SQLite limits the number of
+variables in one query.
+
 ## Mouse click model: click moves the cursor, Ctrl+click marks
 
 Plain click no longer toggles a mark at all — it's now the mouse equivalent

@@ -1504,6 +1504,7 @@ mixin _WaydirMenuMixin
   (List<ContextMenuItem>, void Function(String action)) _viewMenuContent() {
     final store = _active;
     final onSftp = PlatformPaths.isSftpUri(store.currentPath.value);
+    final treeMode = SettingsStore.instance.fileViewMode.value == 'tree';
 
     return (
       [
@@ -1538,6 +1539,21 @@ mixin _WaydirMenuMixin
           toggleSignal: computed(
             () => SettingsStore.instance.fileViewMode.value == 'grid',
           ),
+        ),
+        ContextMenuItem.divider,
+        ContextMenuItem(
+          icon: WaydirIconsRegular.folderOpen,
+          label: t.menu.treeExpandLevel,
+          action: 'tree_expand_level',
+          shortcut: AppShortcuts.getById('tree_expand_level').displayKeys,
+          enabled: treeMode,
+        ),
+        ContextMenuItem(
+          icon: WaydirIconsRegular.folder,
+          label: t.menu.treeCollapseAll,
+          action: 'tree_collapse_all',
+          shortcut: AppShortcuts.getById('tree_collapse_all').displayKeys,
+          enabled: treeMode,
         ),
         ContextMenuItem.divider,
         ContextMenuItem(
@@ -1609,6 +1625,10 @@ mixin _WaydirMenuMixin
             SettingsStore.instance.fileViewMode.value = 'tree';
           case 'view_grid':
             SettingsStore.instance.fileViewMode.value = 'grid';
+          case 'tree_expand_level':
+            _active.expandTreeLevel();
+          case 'tree_collapse_all':
+            _active.collapseTree();
           case 'toggle_hidden':
             _toggleShowHiddenGlobal();
           case 'toggle_remote_thumbnails':
@@ -1862,6 +1882,7 @@ mixin _WaydirMenuMixin
     final store = _shell.ready.value ? _active : null;
     final selectedCount = store?.selectedCount.value ?? 0;
     final hasVisibleFiles = store?.visibleFiles.value.isNotEmpty ?? false;
+    final treeMode = SettingsStore.instance.fileViewMode.value == 'tree';
 
     return [
       PlatformMenu(
@@ -1890,6 +1911,14 @@ mixin _WaydirMenuMixin
             onSelected: () {
               SettingsStore.instance.fileViewMode.value = 'grid';
             },
+          ),
+          PlatformMenuItem(
+            label: t.menu.treeExpandLevel,
+            onSelected: treeMode ? store?.expandTreeLevel : null,
+          ),
+          PlatformMenuItem(
+            label: t.menu.treeCollapseAll,
+            onSelected: treeMode ? store?.collapseTree : null,
           ),
           PlatformMenuItem(
             label: t.menu.showHidden,

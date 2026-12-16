@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -647,10 +648,17 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  Future<List<FileTag>> getFileTagsForPaths(List<String> paths) {
-    if (paths.isEmpty) return Future.value(const []);
+  static const _tagPathChunk = 10000;
 
-    return (select(fileTags)..where((t) => t.path.isIn(paths))).get();
+  Future<List<FileTag>> getFileTagsForPaths(List<String> paths) async {
+    final rows = <FileTag>[];
+    for (final chunk in paths.slices(_tagPathChunk)) {
+      rows.addAll(
+        await (select(fileTags)..where((t) => t.path.isIn(chunk))).get(),
+      );
+    }
+
+    return rows;
   }
 
   Future<List<String>> getPathsForTag(int tagId) {

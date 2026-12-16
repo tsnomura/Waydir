@@ -481,11 +481,7 @@ class NavigationStore {
             row.entry.path,
       ];
       if (missing.isEmpty) return;
-      scheduleMicrotask(() {
-        for (final path in missing) {
-          _loadTreeChildrenPath(path);
-        }
-      });
+      scheduleMicrotask(() => _loadTreeChildrenPaths(missing));
     });
   }
 
@@ -1707,6 +1703,46 @@ class NavigationStore {
     }
   }
 
+  bool expandTreeLevel() {
+    if (SettingsStore.instance.fileViewMode.value != 'tree') return false;
+    final pending = pendingCreate.value;
+    var level = -1;
+    var paths = <String>[];
+    for (final row in treeRows.value) {
+      if (row.entry.type != FileItemType.folder ||
+          row.expanded ||
+          identical(row.entry, pending)) {
+        continue;
+      }
+      if (level < 0 || row.depth < level) {
+        level = row.depth;
+        paths = [];
+      }
+      if (row.depth == level) paths.add(row.entry.path);
+    }
+    if (paths.isEmpty) return false;
+    updateTreeExpansion(expand: paths);
+
+    return true;
+  }
+
+  bool collapseTree() {
+    if (SettingsStore.instance.fileViewMode.value != 'tree') return false;
+    if (treeExpandedPaths.value.isEmpty) return false;
+    final rows = treeRows.value;
+    var idx = cursorIndex.value;
+    if (idx >= 0 && idx < rows.length && rows[idx].depth > 0) {
+      while (idx > 0 && rows[idx].depth > 0) {
+        idx--;
+      }
+      cursorIndex.value = idx;
+      anchorIndex.value = idx;
+    }
+    treeExpandedPaths.value = {};
+
+    return true;
+  }
+
   void updateTreeExpansion({
     Iterable<String> expand = const [],
     Iterable<String> collapse = const [],
@@ -1736,19 +1772,59 @@ class NavigationStore {
   Future<void> _loadTreeChildren(FileEntry entry) =>
       _loadTreeChildrenPath(entry.path);
 
-  Future<void> _loadTreeChildrenPath(String path) async {
-    if (treeLoadingPaths.value.contains(path)) return;
-    treeLoadingPaths.value = {...treeLoadingPaths.value, path};
+  Future<void> _loadTreeChildrenPath(String path) =>
+      _loadTreeChildrenPaths([path]);
+
+  Future<void> _loadTreeChildrenPaths(List<String> requested) async {
+    final loading = treeLoadingPaths.value;
+    final paths = [
+      for (final path in requested)
+        if (!loading.contains(path)) path,
+    ];
+    if (paths.isEmpty) return;
+    treeLoadingPaths.value = {...loading, ...paths};
+    final listed = <String, List<FileEntry>>{};
+    Timer? flushTimer;
+
+    void flush() {
+      flushTimer?.cancel();
+      flushTimer = null;
+      if (listed.isEmpty) return;
+      final awaited = treeLoadingPaths.value;
+      final ready = {
+        for (final MapEntry(:key, :value) in listed.entries)
+          if (awaited.contains(key)) key: value,
+      };
+      listed.clear();
+      if (ready.isEmpty) return;
+      batch(() {
+        treeChildren.value = {...treeChildren.value, ...ready};
+        treeLoadingPaths.value = treeLoadingPaths.value.difference(
+          ready.keys.toSet(),
+        );
+      });
+    }
+
+    await Future.wait([
+      for (final path in paths)
+        _listTreeChildrenOrEmpty(path).then((entries) {
+          listed[path] = entries;
+          flushTimer ??= Timer(_treeFlushInterval, flush);
+        }),
+    ]);
+    flush();
+    if (!isTagView) unawaited(_loadFileTags(_withTreeChildren(files.value)));
+  }
+
+  static const _treeFlushInterval = Duration(milliseconds: 100);
+
+  Future<List<FileEntry>> _listTreeChildrenOrEmpty(String path) async {
     try {
-      final entries = await _listTreeChildrenPath(path);
-      treeChildren.value = {...treeChildren.value, path: entries};
-      if (!isTagView) unawaited(_loadFileTags(_withTreeChildren(files.value)));
+      return await _listTreeChildrenPath(path);
     } catch (e, st) {
       log.warn('navigation', 'tree child listing failed', error: e, stack: st);
-      treeChildren.value = {...treeChildren.value, path: const <FileEntry>[]};
-    } finally {
-      final loading = Set<String>.from(treeLoadingPaths.value)..remove(path);
-      treeLoadingPaths.value = loading;
+
+      return const [];
     }
   }
 
