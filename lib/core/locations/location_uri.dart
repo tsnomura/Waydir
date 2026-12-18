@@ -1,5 +1,5 @@
-import '../../core/platform/platform_paths.dart';
-import '../../core/platform/trash_location.dart';
+import '../platform/platform_paths.dart';
+import '../platform/trash_location.dart';
 import '../../i18n/strings.g.dart';
 
 enum LocationScheme { local, windowsUnc, smb, sftp, trash, other }

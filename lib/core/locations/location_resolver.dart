@@ -3,9 +3,9 @@ import 'dart:convert';
 
 import 'package:path/path.dart' as p;
 
-import '../../core/fs/sftp_session_manager.dart';
-import '../../core/logging/app_logger.dart';
-import '../../core/platform/platform_paths.dart';
+import '../fs/sftp_session_manager.dart';
+import '../logging/app_logger.dart';
+import '../platform/platform_paths.dart';
 import '../../i18n/strings.g.dart';
 import 'location_uri.dart';
 

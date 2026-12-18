@@ -6,8 +6,8 @@ import 'package:waydir/core/settings/settings_store.dart';
 import 'package:waydir/core/terminal/sftp_terminal.dart';
 import 'package:waydir/core/terminal/shell_detector.dart';
 import 'package:waydir/core/terminal/terminal_launch.dart';
-import 'package:waydir/features/locations/location_resolver.dart';
-import 'package:waydir/features/locations/location_uri.dart';
+import 'package:waydir/core/locations/location_resolver.dart';
+import 'package:waydir/core/locations/location_uri.dart';
 
 void main() {
   group('SftpTerminal.command', () {

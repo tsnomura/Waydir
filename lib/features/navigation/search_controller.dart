@@ -9,7 +9,7 @@ import '../../core/models/file_entry.dart';
 import '../../core/platform/platform_paths.dart';
 import '../../core/settings/settings_store.dart';
 import '../../i18n/strings.g.dart';
-import '../locations/location_resolver.dart';
+import '../../core/locations/location_resolver.dart';
 import 'filter_query.dart';
 import 'item_cursor.dart';
 

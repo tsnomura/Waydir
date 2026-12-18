@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:waydir/features/locations/location_resolver.dart';
+import 'package:waydir/core/locations/location_resolver.dart';
 
 void main() {
   group('LocationResolver mappings', () {

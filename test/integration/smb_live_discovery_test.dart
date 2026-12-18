@@ -4,7 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waydir/core/fs/smb_share_discovery.dart';
 import 'package:waydir/core/platform/platform_paths.dart';
-import 'package:waydir/features/locations/location_resolver.dart';
+import 'package:waydir/core/locations/location_resolver.dart';
 
 void main() {
   const liveSmbEnabled = bool.fromEnvironment('WAYDIR_LIVE_SMB');

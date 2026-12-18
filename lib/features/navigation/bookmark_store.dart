@@ -11,8 +11,8 @@ import '../../core/logging/app_logger.dart';
 import '../../core/platform/app_activity.dart';
 import '../../core/platform/platform_paths.dart';
 import '../../core/settings/settings_store.dart';
-import '../locations/location_resolver.dart';
-import '../locations/location_uri.dart';
+import '../../core/locations/location_resolver.dart';
+import '../../core/locations/location_uri.dart';
 
 class BookmarkStore {
   static final BookmarkStore instance = BookmarkStore._();

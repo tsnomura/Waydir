@@ -4,8 +4,8 @@ import '../../core/fs/smb_share_discovery.dart';
 import '../../core/models/file_entry.dart';
 import '../../core/platform/platform_paths.dart';
 import '../../i18n/strings.g.dart';
-import '../locations/location_resolver.dart';
-import '../locations/location_uri.dart';
+import '../../core/locations/location_resolver.dart';
+import '../../core/locations/location_uri.dart';
 
 class RemoteResolver {
   final Future<SmbCredentials?> Function(String logical) requestSmbCredentials;
