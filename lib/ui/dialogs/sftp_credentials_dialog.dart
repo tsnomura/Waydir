@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../features/locations/location_resolver.dart';
+import '../../core/locations/location_resolver.dart';
 import '../../i18n/strings.g.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/app_theme.dart';

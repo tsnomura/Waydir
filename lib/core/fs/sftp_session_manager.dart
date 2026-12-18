@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import '../../features/locations/location_resolver.dart'
+import '../locations/location_resolver.dart'
     show SftpCredentials, SftpAuthMethod;
-import '../../features/locations/location_uri.dart';
+import '../locations/location_uri.dart';
 import 'waydir_core_loader.dart';
 
 enum SftpOpenStatus { ok, authRequired, error }

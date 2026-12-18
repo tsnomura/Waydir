@@ -1,5 +1,5 @@
-import '../../features/locations/location_resolver.dart';
-import '../../features/locations/location_uri.dart';
+import '../locations/location_resolver.dart';
+import '../locations/location_uri.dart';
 import '../platform/platform_paths.dart';
 import '../settings/settings_store.dart';
 import 'sftp_terminal.dart';

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import '../../features/locations/location_resolver.dart';
+import '../locations/location_resolver.dart';
 import '../../i18n/strings.g.dart';
 import '../platform/platform_paths.dart';
 

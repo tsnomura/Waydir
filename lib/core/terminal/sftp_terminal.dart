@@ -1,4 +1,4 @@
-import '../../features/locations/location_uri.dart';
+import '../locations/location_uri.dart';
 import '../fs/sftp_session_manager.dart';
 
 class SftpTerminalCommand {

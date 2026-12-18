@@ -18,7 +18,7 @@ import '../core/fs/recursive_search.dart';
 import '../core/fs/sftp_session_manager.dart';
 import '../core/logging/app_logger.dart';
 import '../features/files/sort_menu.dart';
-import '../features/locations/location_resolver.dart';
+import '../core/locations/location_resolver.dart';
 import '../core/open/open_service.dart';
 import '../core/keyboard/keyboard_shortcuts.dart';
 import '../core/keyboard/text_input_pass_through.dart';

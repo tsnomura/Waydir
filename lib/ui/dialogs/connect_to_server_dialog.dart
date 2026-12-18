@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../i18n/strings.g.dart';
-import '../../ui/dialogs/dialog.dart';
-import '../../ui/icons/waydir_icons.dart';
-import '../../ui/theme/app_text_styles.dart';
-import '../../ui/theme/app_theme.dart';
-import '../../ui/widgets/app_text_field.dart';
-import '../../ui/widgets/app_toggle_chip.dart';
+import 'dialog.dart';
+import '../icons/waydir_icons.dart';
+import '../theme/app_text_styles.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_text_field.dart';
+import '../widgets/app_toggle_chip.dart';
 
 enum ConnectProtocol { smb, sftp }
 
