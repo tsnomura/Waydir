@@ -789,7 +789,10 @@ class _GridTileState extends State<_GridTile> with FileItemState<_GridTile> {
       allowedOperations: () => [DropOperation.copy, DropOperation.move],
       canAddItemToExistingSession: true,
       dragBuilder: _buildDragImage,
-      child: DraggableWidget(child: tile),
+      child: DraggableWidget(
+        onDragConfiguration: expandDragConfiguration,
+        child: tile,
+      ),
     );
   }
 }
