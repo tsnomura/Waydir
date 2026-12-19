@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:waydir/ui/icons/waydir_icons.dart';
 import 'package:path/path.dart' as p;
 import '../../core/models/file_operation.dart';
-import '../../ui/dialogs/dialog.dart';
-import '../../ui/theme/app_theme.dart';
-import '../../ui/theme/app_text_styles.dart';
+import 'dialog.dart';
+import '../theme/app_theme.dart';
+import '../theme/app_text_styles.dart';
 import '../../i18n/strings.g.dart';
 
 void showErrorListDialog({

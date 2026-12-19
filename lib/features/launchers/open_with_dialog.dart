@@ -10,17 +10,17 @@ import 'package:waydir/ui/icons/waydir_icons.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/models/file_entry.dart';
 import '../../core/open/open_service.dart';
-import '../../features/launchers/launcher_def.dart';
-import '../../features/launchers/launcher_registry.dart';
-import '../../features/launchers/launcher_runner.dart';
+import 'launcher_def.dart';
+import 'launcher_registry.dart';
+import 'launcher_runner.dart';
 import '../../i18n/strings.g.dart';
-import '../theme/app_text_styles.dart';
-import '../theme/app_theme.dart';
-import '../widgets/app_modal.dart';
-import '../widgets/app_text_field.dart';
-import '../widgets/app_toggle_chip.dart';
-import 'app_chooser_dialog.dart';
-import 'dialog.dart';
+import '../../ui/theme/app_text_styles.dart';
+import '../../ui/theme/app_theme.dart';
+import '../../ui/widgets/app_modal.dart';
+import '../../ui/widgets/app_text_field.dart';
+import '../../ui/widgets/app_toggle_chip.dart';
+import '../../ui/dialogs/app_chooser_dialog.dart';
+import '../../ui/dialogs/dialog.dart';
 
 Future<void> showOpenWithDialog({
   required BuildContext context,
