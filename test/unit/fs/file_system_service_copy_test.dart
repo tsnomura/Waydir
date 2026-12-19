@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:waydir/core/fs/file_system_service.dart';
+import 'package:waydir/core/fs/workers/copy_worker.dart';
 import 'package:waydir/core/models/file_operation.dart';
 
 class _CopyRun {
@@ -15,9 +15,7 @@ class _CopyRun {
 
   static Future<_CopyRun> start() async {
     final mainReceivePort = ReceivePort();
-    final isolate = await Isolate.spawn(FileSystemService.copyWorker, [
-      mainReceivePort.sendPort,
-    ]);
+    final isolate = await Isolate.spawn(copyWorker, [mainReceivePort.sendPort]);
     final events = StreamController<dynamic>.broadcast();
     mainReceivePort.listen(events.add);
     final workerSendPort = await events.stream.first as SendPort;

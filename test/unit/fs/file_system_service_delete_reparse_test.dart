@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:waydir/core/fs/file_system_service.dart';
+import 'package:waydir/core/fs/workers/delete_trash_workers.dart';
 import 'package:waydir/core/models/file_operation.dart';
 
 void main() {
@@ -27,7 +27,7 @@ void main() {
     expect(mklink.exitCode, 0, reason: 'mklink /J failed: ${mklink.stderr}');
 
     final mainReceivePort = ReceivePort();
-    final isolate = await Isolate.spawn(FileSystemService.deleteWorker, [
+    final isolate = await Isolate.spawn(deleteWorker, [
       mainReceivePort.sendPort,
     ]);
     addTearDown(isolate.kill);
