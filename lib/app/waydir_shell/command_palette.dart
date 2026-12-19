@@ -6,6 +6,7 @@ mixin _WaydirCommandPaletteMixin
         _WaydirStateBase,
         _WaydirActionsMixin,
         _WaydirTerminalMixin,
+        _WaydirPluginsMixin,
         _WaydirMenuMixin {
   bool _hasTarget(NavigationStore s) => s.targetEntries.isNotEmpty;
 
