@@ -534,17 +534,6 @@ class _ListRowState extends State<_ListRow> with FileItemState<_ListRow> {
       ),
     );
 
-    if (e.isGhost) return row;
-
-    return DragItemWidget(
-      dragItemProvider: provideDragItem,
-      allowedOperations: () => [DropOperation.copy, DropOperation.move],
-      canAddItemToExistingSession: true,
-      dragBuilder: _buildDragImage,
-      child: DraggableWidget(
-        onDragConfiguration: expandDragConfiguration,
-        child: row,
-      ),
-    );
+    return wrapDraggable(child: row, dragBuilder: _buildDragImage);
   }
 }

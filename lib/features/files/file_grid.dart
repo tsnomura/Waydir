@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:signals/signals_flutter.dart';
-import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 
 import '../../core/models/file_entry.dart';
 import '../../core/platform/platform_paths.dart';
@@ -782,17 +781,10 @@ class _GridTileState extends State<_GridTile> with FileItemState<_GridTile> {
       ),
     );
 
-    if (widget.isRenaming || entry.isGhost) return tile;
-
-    return DragItemWidget(
-      dragItemProvider: provideDragItem,
-      allowedOperations: () => [DropOperation.copy, DropOperation.move],
-      canAddItemToExistingSession: true,
+    return wrapDraggable(
+      child: tile,
       dragBuilder: _buildDragImage,
-      child: DraggableWidget(
-        onDragConfiguration: expandDragConfiguration,
-        child: tile,
-      ),
+      enabled: !widget.isRenaming,
     );
   }
 }
