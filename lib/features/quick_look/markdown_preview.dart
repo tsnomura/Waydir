@@ -348,6 +348,11 @@ class _MarkdownPreviewBody extends StatelessWidget {
       ),
     );
 
+    final codeStyle = (styleSheet.code ?? const TextStyle()).copyWith(
+      backgroundColor: Colors.transparent,
+    );
+    final codePadding = styleSheet.codeblockPadding ?? const EdgeInsets.all(10);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 18),
       child: MarkdownBodyView(
@@ -355,6 +360,14 @@ class _MarkdownPreviewBody extends StatelessWidget {
         styleSheet: styleSheet,
         onTapLink: _openLink,
         imageBuilder: _buildImage,
+        extraBlockSyntaxes: const [GeneratorFenceBlockSyntax()],
+        extraBuilders: {
+          generatedFenceTag: GeneratedFenceBuilder(
+            codeStyle: codeStyle,
+            codeDecoration: styleSheet.codeblockDecoration,
+            codePadding: codePadding,
+          ),
+        },
       ),
     );
   }

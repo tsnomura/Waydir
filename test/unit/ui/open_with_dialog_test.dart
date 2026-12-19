@@ -8,7 +8,7 @@ import 'package:waydir/core/models/file_entry.dart';
 import 'package:waydir/features/launchers/launcher_def.dart';
 import 'package:waydir/features/launchers/launcher_registry.dart';
 import 'package:waydir/i18n/strings.g.dart';
-import 'package:waydir/ui/dialogs/open_with_dialog.dart';
+import 'package:waydir/features/launchers/open_with_dialog.dart';
 import 'package:waydir/ui/theme/app_theme.dart';
 
 final _entry = FileEntry(

@@ -1,28 +1,28 @@
 import 'dart:io' show Platform, Process, ProcessStartMode;
 
-import '../window/move_window.dart';
-import '../window/window_buttons.dart';
+import '../ui/window/move_window.dart';
+import '../ui/window/window_buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:waydir/ui/icons/waydir_icons.dart';
 
-import '../../app/app_info.dart';
-import '../../app/waydir_app.dart';
-import '../../core/keyboard/keyboard_shortcuts.dart';
-import '../../features/command_palette/command_palette_launcher.dart';
-import '../../features/help/changelog_dialog.dart';
-import '../../features/help/help_dialog.dart';
-import '../../features/plugins/plugin_icons.dart';
-import '../../features/plugins/plugin_models.dart';
-import '../../features/settings/keybindings_help_view.dart';
-import '../../features/settings/panes/about_pane.dart';
-import '../../features/settings/panes/diagnostics_pane.dart';
-import '../../features/settings/panes/plugins_pane.dart';
-import '../../features/settings/preferences_view.dart';
-import '../../i18n/strings.g.dart';
-import '../overlays/context_menu.dart';
-import '../theme/app_theme.dart';
-import '../theme/app_text_styles.dart';
+import 'app_info.dart';
+import 'waydir_app.dart';
+import '../core/keyboard/keyboard_shortcuts.dart';
+import '../features/command_palette/command_palette_launcher.dart';
+import '../features/help/changelog_dialog.dart';
+import '../features/help/help_dialog.dart';
+import '../features/plugins/plugin_icons.dart';
+import '../features/plugins/plugin_models.dart';
+import '../features/settings/keybindings_help_view.dart';
+import '../features/settings/panes/about_pane.dart';
+import '../features/settings/panes/diagnostics_pane.dart';
+import '../features/settings/panes/plugins_pane.dart';
+import '../features/settings/preferences_view.dart';
+import '../i18n/strings.g.dart';
+import '../ui/overlays/context_menu.dart';
+import '../ui/theme/app_theme.dart';
+import '../ui/theme/app_text_styles.dart';
 
 void _openPreferences() {
   final ctx = waydirNavigatorKey.currentContext;

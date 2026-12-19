@@ -5,7 +5,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:waydir/core/models/file_entry.dart';
-import 'package:waydir/features/quick_look/markdown_math.dart';
+import 'package:waydir/ui/widgets/markdown_math.dart';
 import 'package:waydir/features/quick_look/markdown_preview.dart';
 import 'package:waydir/ui/theme/app_theme.dart';
 

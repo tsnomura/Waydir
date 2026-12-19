@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 
-import '../../features/quick_look/markdown_generated.dart';
-import '../../features/quick_look/markdown_math.dart';
+import 'package:markdown/markdown.dart' as md;
+
+import 'markdown_math.dart';
 
 final _imgTag = RegExp(r'<img\b[^>]*>', caseSensitive: false);
 final _htmlAttr = RegExp(
@@ -195,6 +196,8 @@ class MarkdownBodyView extends StatelessWidget {
   final MarkdownStyleSheet styleSheet;
   final void Function(String href)? onTapLink;
   final Widget Function(Uri uri, String? title, String? alt)? imageBuilder;
+  final List<md.BlockSyntax> extraBlockSyntaxes;
+  final Map<String, MarkdownElementBuilder> extraBuilders;
 
   const MarkdownBodyView({
     super.key,
@@ -202,6 +205,8 @@ class MarkdownBodyView extends StatelessWidget {
     required this.styleSheet,
     this.onTapLink,
     this.imageBuilder,
+    this.extraBlockSyntaxes = const [],
+    this.extraBuilders = const {},
   });
 
   @override
@@ -228,10 +233,6 @@ class MarkdownBodyView extends StatelessWidget {
     required bool centered,
   }) {
     final mathTextStyle = styleSheet.p ?? const TextStyle();
-    final codeStyle = (styleSheet.code ?? const TextStyle()).copyWith(
-      backgroundColor: Colors.transparent,
-    );
-    final codePadding = styleSheet.codeblockPadding ?? const EdgeInsets.all(10);
     final onTap = onTapLink;
 
     return SizedBox(
@@ -248,17 +249,13 @@ class MarkdownBodyView extends StatelessWidget {
         imageBuilder: imageBuilder,
         styleSheet: styleSheet,
         inlineSyntaxes: [MathInlineSyntax(), MathParenInlineSyntax()],
-        blockSyntaxes: const [
-          GeneratorFenceBlockSyntax(),
-          MathBlockSyntax.dollars(),
-          MathBlockSyntax.brackets(),
+        blockSyntaxes: [
+          ...extraBlockSyntaxes,
+          const MathBlockSyntax.dollars(),
+          const MathBlockSyntax.brackets(),
         ],
         builders: {
-          generatedFenceTag: GeneratedFenceBuilder(
-            codeStyle: codeStyle,
-            codeDecoration: styleSheet.codeblockDecoration,
-            codePadding: codePadding,
-          ),
+          ...extraBuilders,
           'math_inline': MathElementBuilder(
             textStyle: mathTextStyle,
             mathStyle: MathStyle.text,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:waydir/ui/icons/waydir_icons.dart';
 import 'package:signals/signals_flutter.dart';
 import '../../core/models/app_notification.dart';
-import '../../features/operations/conflict_dialog.dart';
+import '../dialogs/conflict_dialog.dart';
 import '../../i18n/strings.g.dart';
 import '../../utils/format.dart';
 import '../theme/app_theme.dart';

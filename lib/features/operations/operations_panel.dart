@@ -7,7 +7,7 @@ import '../../ui/theme/app_theme.dart';
 import '../../ui/theme/app_text_styles.dart';
 import '../../i18n/strings.g.dart';
 import '../../utils/format.dart';
-import 'conflict_dialog.dart' show showErrorListDialog;
+import '../../ui/dialogs/conflict_dialog.dart' show showErrorListDialog;
 import 'operation_store.dart';
 
 void showOperationsPanel({
