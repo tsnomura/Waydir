@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui' show Color;
@@ -29,14 +28,20 @@ import '../operations/operation_store.dart';
 import '../tags/tag_path.dart';
 import '../tags/tag_store.dart';
 import 'clipboard_controller.dart';
+import 'entry_order_reconciler.dart';
 import 'filter_query.dart';
 import 'folder_size_scanner.dart';
+import 'folder_view_state_store.dart';
 import 'item_cursor.dart';
+import 'multi_rename_executor.dart';
 import 'remote_resolver.dart';
 import 'search_controller.dart';
 import 'selection_controller.dart';
+import 'tree_expansion_controller.dart';
 
 export 'clipboard_controller.dart' show ClipboardMode;
+export 'multi_rename_executor.dart'
+    show MultiRenameOutcome, MultiRenameProgressCallback;
 
 const String kPendingCreatePath = '__pending_create__';
 
@@ -115,7 +120,6 @@ class NavigationStore {
   void Function()? _sortDefaultsDisposer;
   void Function()? _gitStatusDisposer;
   void Function()? _fileTagsDisposer;
-  void Function()? _treeLoadDisposer;
 
   bool get isTrashView => isTrashPath(currentPath.value);
   bool get isTagView => isTagPath(currentPath.value);
@@ -156,7 +160,8 @@ class NavigationStore {
 
   final DirectoryWatcherService _watcher = DirectoryWatcherService();
 
-  final _folderStateCache = <String, _FolderState>{};
+  final FolderViewStateStore _folderViewStates = FolderViewStateStore();
+  final EntryOrderReconciler _orderReconciler = EntryOrderReconciler();
 
   final pathBarFocusRequest = signal(0);
   final renameAttempt = signal(0);
@@ -165,9 +170,31 @@ class NavigationStore {
     cursorIndex: computed(() => cursorIndex.value),
     selectedPaths: selectedPaths,
   );
-  final treeExpandedPaths = signal<Set<String>>({});
-  final treeLoadingPaths = signal<Set<String>>({});
-  final treeChildren = signal<Map<String, List<FileEntry>>>({});
+  late final TreeExpansionController _treeController = TreeExpansionController(
+    cursorIndex: cursorIndex,
+    anchorIndex: anchorIndex,
+    treeRows: () => treeRows.value,
+    pendingCreate: () => pendingCreate.value,
+    moveCursor: moveCursor,
+    loadTrash: _loadTrash,
+    listSmbHostShares: _listSmbHostShares,
+    listWindowsUncShares: _listWindowsUncShares,
+    resolvePhysicalDestination: _resolvePhysicalDestination,
+    onChildrenLoaded: () {
+      if (!isTagView) unawaited(_loadFileTags(_withTreeChildren(files.value)));
+    },
+  );
+  late final MultiRenameExecutor _multiRenameExecutor = MultiRenameExecutor(
+    operationStore: operationStore,
+    currentPath: () => currentPath.value,
+    toPhysical: _physical,
+    archiveLocationFor: _archiveLocationFor,
+  );
+  Signal<Set<String>> get treeExpandedPaths =>
+      _treeController.treeExpandedPaths;
+  Signal<Set<String>> get treeLoadingPaths => _treeController.treeLoadingPaths;
+  Signal<Map<String, List<FileEntry>>> get treeChildren =>
+      _treeController.treeChildren;
   final ClipboardController _clipboardController = ClipboardController();
   late final SearchController _searchController = SearchController(
     currentPath: () => currentPath.value,
@@ -198,48 +225,11 @@ class NavigationStore {
 
   void Function()? _showHiddenDisposer;
   void Function()? _ghostSelectionDisposer;
-  void Function()? _orderHistoryDisposer;
 
   late final canGoBack = computed(() => historyIndex.value > 0);
   late final canGoForward = computed(
     () => historyIndex.value < history.value.length - 1,
   );
-
-  /// Base orders used to break ties when re-sorting by a new key, so
-  /// switching sort keys reads as "sort by the new key, then by whatever it
-  /// was sorted by before" instead of collapsing ties back to name order.
-  /// Kept separate for the normal browse list and search results so the two
-  /// don't bleed into each other.
-  List<FileEntry> _previousBrowseOrder = [];
-  List<FileEntry> _previousSearchOrder = [];
-
-  /// Reorders [current] to match [previous] where possible (matched by
-  /// path), so entries that tie under the new sort key keep the relative
-  /// order they had before this re-sort. Entries not seen before
-  /// (new/renamed) keep their relative position from [current], placed after
-  /// the previously-known ones.
-  List<FileEntry> _reconcileOrder(
-    List<FileEntry> current,
-    List<FileEntry> previous,
-  ) {
-    if (previous.isEmpty) return current;
-    final priorIndex = <String, int>{};
-    for (var i = 0; i < previous.length; i++) {
-      priorIndex[previous[i].path] = i;
-    }
-    final reordered = List<FileEntry>.of(current);
-    stableSort(reordered, (a, b) {
-      final ai = priorIndex[a.path];
-      final bi = priorIndex[b.path];
-      if (ai == null && bi == null) return 0;
-      if (ai == null) return 1;
-      if (bi == null) return -1;
-
-      return ai.compareTo(bi);
-    });
-
-    return reordered;
-  }
 
   late final visibleFiles = computed(() {
     final pending = pendingCreate.value;
@@ -256,7 +246,7 @@ class NavigationStore {
               );
       }
       final sorted = sortEntries(
-        _reconcileOrder(results, _previousSearchOrder),
+        _orderReconciler.reconcileSearch(results),
         key: effectiveSortKey,
         ascending: effectiveSortAscending,
         foldersFirst: effectiveFoldersFirst,
@@ -298,7 +288,7 @@ class NavigationStore {
       }
     }
     list = sortEntries(
-      _reconcileOrder(list, _previousBrowseOrder),
+      _orderReconciler.reconcileBrowse(list),
       key: effectiveSortKey,
       ascending: effectiveSortAscending,
       foldersFirst: effectiveFoldersFirst,
@@ -314,17 +304,6 @@ class NavigationStore {
 
   bool get _showsSearchResults =>
       searchActive.value && (searchRecursive.value || searchContent.value);
-
-  void _setupOrderHistoryEffect() {
-    _orderHistoryDisposer = effect(() {
-      final shown = visibleFiles.value;
-      if (_showsSearchResults) {
-        _previousSearchOrder = shown;
-      } else {
-        _previousBrowseOrder = shown;
-      }
-    });
-  }
 
   late final treeRows = computed(() {
     final expanded = treeExpandedPaths.value;
@@ -432,9 +411,12 @@ class NavigationStore {
     _setupGitStatusEffect();
     _setupTagsEffect();
     _setupFileTagsEffect();
-    _setupTreeLoadEffect();
+    _treeController.startLoadEffect();
     _setupSizeBarsEffect();
-    _setupOrderHistoryEffect();
+    _orderReconciler.startHistoryEffect(
+      visibleFiles: () => visibleFiles.value,
+      showsSearchResults: () => _showsSearchResults,
+    );
   }
 
   void _setupSizeBarsEffect() {
@@ -466,24 +448,6 @@ class NavigationStore {
   }
 
   void toggleSizeBars() => sizeBars.value = !sizeBars.value;
-
-  void _setupTreeLoadEffect() {
-    _treeLoadDisposer = effect(() {
-      if (SettingsStore.instance.fileViewMode.value != 'tree') return;
-      final children = treeChildren.value;
-      final loading = treeLoadingPaths.value;
-      final missing = [
-        for (final row in treeRows.value)
-          if (row.expanded &&
-              !row.entry.isGhost &&
-              !children.containsKey(row.entry.path) &&
-              !loading.contains(row.entry.path))
-            row.entry.path,
-      ];
-      if (missing.isEmpty) return;
-      scheduleMicrotask(() => _loadTreeChildrenPaths(missing));
-    });
-  }
 
   late final _tagDecorations = computed<Map<String, RowDecoration>>(() {
     final assigned = fileTags.value;
@@ -518,10 +482,8 @@ class NavigationStore {
     });
   }
 
-  List<FileEntry> _withTreeChildren(List<FileEntry> entries) => [
-    ...entries,
-    for (final children in treeChildren.value.values) ...children,
-  ];
+  List<FileEntry> _withTreeChildren(List<FileEntry> entries) =>
+      _treeController.withTreeChildren(entries);
 
   Future<void> _loadFileTags(List<FileEntry> entries) async {
     final paths = [for (final e in entries) e.path];
@@ -866,7 +828,7 @@ class NavigationStore {
     }
     closeSearch();
     folderSizes.cancelAll();
-    _clearTreeState();
+    _treeController.clear();
     if (addToHistory) {
       history.value = history.value.sublist(0, historyIndex.value + 1)
         ..add(normalized);
@@ -902,41 +864,17 @@ class NavigationStore {
   Future<void> saveFolderState() => _saveFolderState(currentPath.value);
 
   Future<void> _saveFolderState(String path) async {
-    if (path.isEmpty) return;
-    final s = SettingsStore.instance;
-    if (!s.rememberFolderState.value) return;
     final idx = cursorIndex.value;
     final list = _vf;
     final cursorPath = (idx >= 0 && idx < list.length) ? list[idx].path : null;
-    final selected = Set<String>.from(selectedPaths.value);
     final cursorRow = cursorPath == null ? null : scrollLink.cursorRowFor(path);
-    final expanded = Set<String>.from(treeExpandedPaths.value);
-    _folderStateCache[path] = _FolderState(
-      selectedPaths: selected,
+    await _folderViewStates.save(
+      path,
       cursorPath: cursorPath,
+      selectedPaths: selectedPaths.value,
       cursorRow: cursorRow,
-      treeExpanded: expanded,
+      treeExpanded: treeExpandedPaths.value,
     );
-    if (!s.isLoaded) return;
-    final encoded = selected.isEmpty ? null : jsonEncode(selected.toList());
-    try {
-      await s.db.setFolderViewState(
-        path,
-        cursorPath: cursorPath,
-        selectedPaths: encoded,
-        cursorViewportRow: cursorRow,
-        treeExpandedPaths: expanded.isEmpty
-            ? null
-            : jsonEncode(expanded.toList()),
-      );
-    } catch (e, st) {
-      log.warn(
-        'navigation',
-        'failed to save folder state',
-        error: e,
-        stack: st,
-      );
-    }
   }
 
   void _applyPendingSelect() {
@@ -957,100 +895,22 @@ class NavigationStore {
     });
   }
 
-  Future<_FolderState?> _loadFolderState(String path) async {
+  Future<FolderViewState?> _loadFolderState(String path) async {
     if (_pendingInitialSelect != null) return null;
-    final s = SettingsStore.instance;
-    if (!s.rememberFolderState.value) return null;
-    final cached = _folderStateCache[path];
-    if (cached != null || !s.isLoaded) return cached;
-    try {
-      final pref = await s.db.getFolderViewState(path);
-      if (pref == null) return null;
-      final selected = _decodePathSet(pref.selectedPaths);
-      final expanded = _decodePathSet(pref.treeExpandedPaths);
-      if (pref.cursorPath == null && selected.isEmpty && expanded.isEmpty) {
-        return null;
-      }
-      final state = _FolderState(
-        selectedPaths: selected,
-        cursorPath: pref.cursorPath,
-        cursorRow: pref.cursorViewportRow,
-        treeExpanded: expanded,
-      );
-      _folderStateCache[path] = state;
 
-      return state;
-    } catch (e, st) {
-      log.warn(
-        'navigation',
-        'failed to restore folder state',
-        error: e,
-        stack: st,
-      );
-
-      return null;
-    }
+    return _folderViewStates.load(path);
   }
 
-  Set<String> _decodePathSet(String? raw) {
-    if (raw == null || raw.isEmpty) return const {};
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) return decoded.whereType<String>().toSet();
-    } catch (e, st) {
-      log.warn(
-        'navigation',
-        'failed to decode stored folder paths',
-        error: e,
-        stack: st,
-      );
-    }
-
-    return const {};
-  }
-
-  bool _canRestoreInto(_FolderState? state) =>
+  bool _canRestoreInto(FolderViewState? state) =>
       state != null && selectedPaths.peek().isEmpty && cursorIndex.peek() < 0;
 
-  Future<Map<String, List<FileEntry>>> _preloadTreeToCursor(
-    String folder,
-    _FolderState state,
-  ) async {
-    final cursorPath = state.cursorPath;
-    if (cursorPath == null || state.treeExpanded.isEmpty) return const {};
-    if (SettingsStore.instance.fileViewMode.value != 'tree') return const {};
-    final chain = <String>[];
-    var dir = PlatformPaths.parentOf(cursorPath);
-    while (dir != folder && dir.length > folder.length) {
-      if (!state.treeExpanded.contains(dir)) return const {};
-      chain.add(dir);
-      final parent = PlatformPaths.parentOf(dir);
-      if (parent == dir) break;
-      dir = parent;
-    }
-    final loaded = <String, List<FileEntry>>{};
-    await Future.wait([
-      for (final path in chain)
-        _listTreeChildrenPath(path)
-            .then((entries) => loaded[path] = entries)
-            .catchError((Object e) => loaded[path] = const <FileEntry>[]),
-    ]);
-
-    return loaded;
-  }
-
   void _applyFolderState(
-    _FolderState? state,
+    FolderViewState? state,
     Map<String, List<FileEntry>> treeChildrenToCursor,
   ) {
     if (state == null) return;
     if (selectedPaths.value.isNotEmpty || cursorIndex.value >= 0) return;
-    if (state.treeExpanded.isNotEmpty) {
-      treeExpandedPaths.value = Set<String>.from(state.treeExpanded);
-      if (treeChildrenToCursor.isNotEmpty) {
-        treeChildren.value = {...treeChildren.value, ...treeChildrenToCursor};
-      }
-    }
+    _treeController.restoreState(state.treeExpanded, treeChildrenToCursor);
     final list = _vf;
     if (list.isEmpty) return;
     final visiblePaths = {for (final f in list) f.path};
@@ -1086,13 +946,13 @@ class NavigationStore {
     List<FileEntry> entries,
     int token,
     Future<(SortKey, bool)>? pendingSort,
-    Future<_FolderState?> state,
+    Future<FolderViewState?> state,
   ) async {
     final sort = pendingSort == null ? null : await pendingSort;
     final restored = await state;
     final folder = currentPath.value;
     final treeToCursor = _canRestoreInto(restored)
-        ? await _preloadTreeToCursor(folder, restored!)
+        ? await _treeController.preloadToCursor(folder, restored!)
         : const <String, List<FileEntry>>{};
     if (token != _loadToken) return false;
     if (identical(_pendingSort, pendingSort)) _pendingSort = null;
@@ -1646,235 +1506,28 @@ class NavigationStore {
     folderSize: _folderSizeFor,
   );
 
-  bool toggleTreeCursorFolder() {
-    if (SettingsStore.instance.fileViewMode.value != 'tree') return false;
-    final idx = cursorIndex.value;
-    final rows = treeRows.value;
-    if (idx < 0 || idx >= rows.length) return false;
-    final entry = rows[idx].entry;
-    if (entry.type != FileItemType.folder) return false;
-    toggleTreeFolder(entry);
-
-    return true;
-  }
+  bool toggleTreeCursorFolder() => _treeController.toggleCursorFolder();
 
   void toggleRemoteThumbnails() =>
       remoteThumbnails.value = !remoteThumbnails.value;
 
-  bool expandOrDescendTreeCursor() {
-    if (SettingsStore.instance.fileViewMode.value != 'tree') return false;
-    final idx = cursorIndex.value;
-    final rows = treeRows.value;
-    if (idx < 0 || idx >= rows.length) return false;
-    final row = rows[idx];
-    if (row.entry.type != FileItemType.folder) return false;
-    if (!row.expanded) {
-      toggleTreeFolder(row.entry);
-    } else {
-      moveCursor(1);
-    }
+  bool expandOrDescendTreeCursor() => _treeController.expandOrDescendCursor();
 
-    return true;
-  }
+  bool collapseOrAscendTreeCursor() => _treeController.collapseOrAscendCursor();
 
-  bool collapseOrAscendTreeCursor() {
-    if (SettingsStore.instance.fileViewMode.value != 'tree') return false;
-    final idx = cursorIndex.value;
-    final rows = treeRows.value;
-    if (idx < 0 || idx >= rows.length) return false;
-    final row = rows[idx];
-    if (row.entry.type == FileItemType.folder && row.expanded) {
-      toggleTreeFolder(row.entry);
+  void toggleTreeFolder(FileEntry entry) => _treeController.toggleFolder(entry);
 
-      return true;
-    }
-    for (var i = idx - 1; i >= 0; i--) {
-      if (rows[i].depth < row.depth) {
-        cursorIndex.value = i;
+  bool expandTreeLevel() => _treeController.expandLevel();
 
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  void toggleTreeFolder(FileEntry entry) {
-    if (entry.type != FileItemType.folder) return;
-    final path = entry.path;
-    final expanded = Set<String>.from(treeExpandedPaths.value);
-    if (expanded.remove(path)) {
-      treeExpandedPaths.value = expanded;
-
-      return;
-    }
-    expanded.add(path);
-    treeExpandedPaths.value = expanded;
-    if (!entry.isGhost && !treeChildren.value.containsKey(path)) {
-      _loadTreeChildren(entry);
-    }
-  }
-
-  bool expandTreeLevel() {
-    if (SettingsStore.instance.fileViewMode.value != 'tree') return false;
-    final pending = pendingCreate.value;
-    var level = -1;
-    var paths = <String>[];
-    for (final row in treeRows.value) {
-      if (row.entry.type != FileItemType.folder ||
-          row.expanded ||
-          identical(row.entry, pending)) {
-        continue;
-      }
-      if (level < 0 || row.depth < level) {
-        level = row.depth;
-        paths = [];
-      }
-      if (row.depth == level) paths.add(row.entry.path);
-    }
-    if (paths.isEmpty) return false;
-    updateTreeExpansion(expand: paths);
-
-    return true;
-  }
-
-  bool collapseTree() {
-    if (SettingsStore.instance.fileViewMode.value != 'tree') return false;
-    if (treeExpandedPaths.value.isEmpty) return false;
-    final rows = treeRows.value;
-    var idx = cursorIndex.value;
-    if (idx >= 0 && idx < rows.length && rows[idx].depth > 0) {
-      while (idx > 0 && rows[idx].depth > 0) {
-        idx--;
-      }
-      cursorIndex.value = idx;
-      anchorIndex.value = idx;
-    }
-    treeExpandedPaths.value = {};
-
-    return true;
-  }
+  bool collapseTree() => _treeController.collapseAll();
 
   void updateTreeExpansion({
     Iterable<String> expand = const [],
     Iterable<String> collapse = const [],
-  }) {
-    final current = treeExpandedPaths.value;
-    final next = Set<String>.from(current)
-      ..removeAll(collapse)
-      ..addAll(expand);
-    if (next.length == current.length && next.containsAll(current)) return;
-    treeExpandedPaths.value = next;
-  }
+  }) => _treeController.updateExpansion(expand: expand, collapse: collapse);
 
-  void _clearTreeState() {
-    treeExpandedPaths.value = {};
-    treeLoadingPaths.value = {};
-    treeChildren.value = {};
-  }
-
-  Future<void> refreshTreePath(String path) async {
-    if (!treeChildren.value.containsKey(path) &&
-        !treeExpandedPaths.value.contains(path)) {
-      return;
-    }
-    await _loadTreeChildrenPath(path);
-  }
-
-  Future<void> _loadTreeChildren(FileEntry entry) =>
-      _loadTreeChildrenPath(entry.path);
-
-  Future<void> _loadTreeChildrenPath(String path) =>
-      _loadTreeChildrenPaths([path]);
-
-  Future<void> _loadTreeChildrenPaths(List<String> requested) async {
-    final loading = treeLoadingPaths.value;
-    final paths = [
-      for (final path in requested)
-        if (!loading.contains(path)) path,
-    ];
-    if (paths.isEmpty) return;
-    treeLoadingPaths.value = {...loading, ...paths};
-    final listed = <String, List<FileEntry>>{};
-    Timer? flushTimer;
-
-    void flush() {
-      flushTimer?.cancel();
-      flushTimer = null;
-      if (listed.isEmpty) return;
-      final awaited = treeLoadingPaths.value;
-      final ready = {
-        for (final MapEntry(:key, :value) in listed.entries)
-          if (awaited.contains(key)) key: value,
-      };
-      listed.clear();
-      if (ready.isEmpty) return;
-      batch(() {
-        treeChildren.value = {...treeChildren.value, ...ready};
-        treeLoadingPaths.value = treeLoadingPaths.value.difference(
-          ready.keys.toSet(),
-        );
-      });
-    }
-
-    await Future.wait([
-      for (final path in paths)
-        _listTreeChildrenOrEmpty(path).then((entries) {
-          listed[path] = entries;
-          flushTimer ??= Timer(_treeFlushInterval, flush);
-        }),
-    ]);
-    flush();
-    if (!isTagView) unawaited(_loadFileTags(_withTreeChildren(files.value)));
-  }
-
-  static const _treeFlushInterval = Duration(milliseconds: 100);
-
-  Future<List<FileEntry>> _listTreeChildrenOrEmpty(String path) async {
-    try {
-      return await _listTreeChildrenPath(path);
-    } catch (e, st) {
-      log.warn('navigation', 'tree child listing failed', error: e, stack: st);
-
-      return const [];
-    }
-  }
-
-  Future<List<FileEntry>> _listTreeChildrenPath(String path) async {
-    if (isTrashPath(path)) return _loadTrash(path);
-    if (PlatformPaths.isSmbUri(path)) {
-      final uri = LocationUri.parse(path);
-      if (uri.share == null || uri.share!.isEmpty) {
-        return _listSmbHostShares(path, uri);
-      }
-      final physical = await _resolvePhysicalDestination(path);
-      if (physical == null) return const [];
-      final raw = await FileSystemService.listDirectory(physical);
-
-      return [
-        for (final e in raw)
-          FileEntry.raw(
-            name: e.name,
-            path: '$path/${e.name}',
-            realPath: e.path,
-            type: e.type,
-            hiddenAttr: e.hiddenAttr,
-            size: e.size,
-            modifiedMs: e.modifiedMs,
-            createdMs: e.createdMs,
-            addedMs: e.addedMs,
-            mode: e.mode,
-            uid: e.uid,
-            gid: e.gid,
-          ),
-      ];
-    }
-    if (PlatformPaths.windowsUncServerRoot(path) case final host?) {
-      return _listWindowsUncShares(path, host);
-    }
-
-    return FileSystemService.listDirectory(path);
-  }
+  Future<void> refreshTreePath(String path) =>
+      _treeController.refreshPath(path);
 
   int? _folderSizeFor(FileEntry entry) =>
       folderSizes.sizes.value[entry.realPath];
@@ -2125,54 +1778,19 @@ class NavigationStore {
         blocked: true,
       );
     }
-    var processed = 0;
-    final total = renames.length;
-    var cancelled = false;
 
-    bool shouldStop() {
-      cancelled = cancelled || (isCancelled?.call() ?? false);
-
-      return cancelled;
-    }
-
-    void report(String currentName) {
-      if (total <= 0) return;
-      processed++;
-      if (processed > total) processed = total;
-      onProgress?.call(processed, total, currentName);
-    }
-
-    final localOrSmb = <({String path, String newName})>[];
-    final sftp = <({String path, String newName})>[];
-    final archive = <({ArchiveLocation loc, String oldPath, String newName})>[];
-
-    for (final r in renames) {
-      if (shouldStop()) break;
-      final loc = await _archiveLocationFor(r.path);
-      if (loc != null && !loc.isRoot) {
-        archive.add((loc: loc, oldPath: r.path, newName: r.newName));
-      } else if (PlatformPaths.isSftpUri(r.path)) {
-        sftp.add(r);
-      } else {
-        localOrSmb.add(r);
-      }
-    }
-
-    final acc = _MutableOutcome();
-    await _multiRenameLocal(localOrSmb, acc, report, shouldStop);
-    if (!shouldStop()) {
-      await _multiRenameSftp(sftp, acc, report, shouldStop);
-    }
-    if (!shouldStop()) {
-      _multiRenameArchive(archive, acc, report, shouldStop);
-    }
+    final outcome = await _multiRenameExecutor.execute(
+      renames,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    );
 
     batch(() {
       renamingPath.value = null;
       renameError.value = null;
     });
     await refresh();
-    if (acc.succeeded > 0) {
+    if (outcome.succeeded > 0) {
       final visiblePaths = _vf.map((f) => f.path).toSet();
       final remaining = selectedPaths.value.intersection(visiblePaths);
       batch(() {
@@ -2184,248 +1802,7 @@ class NavigationStore {
       });
     }
 
-    return acc.freeze();
-  }
-
-  Future<void> _multiRenameLocal(
-    List<({String path, String newName})> renames,
-    _MutableOutcome acc,
-    void Function(String currentName) report,
-    bool Function() shouldStop,
-  ) async {
-    if (renames.isEmpty) return;
-
-    final ops = <_LocalRenameOp>[];
-    for (final r in renames) {
-      if (shouldStop()) return;
-      final physicalOld = _physical(r.path);
-      final dir = PlatformPaths.parentOf(physicalOld);
-      final physicalNew = '$dir${PlatformPaths.separator}${r.newName}';
-      if (!PlatformPaths.isValidFileName(r.newName)) {
-        acc.invalid++;
-        report(r.newName);
-        continue;
-      }
-      if (physicalOld == physicalNew) {
-        report(r.newName);
-        continue;
-      }
-      ops.add(
-        _LocalRenameOp(
-          physicalOld: physicalOld,
-          physicalNew: physicalNew,
-          newName: r.newName,
-        ),
-      );
-    }
-
-    if (ops.isEmpty) return;
-
-    final sources = ops.map((o) => _norm(o.physicalOld)).toSet();
-    final targetsExist = await FileSystemService.pathsExist([
-      for (final op in ops) op.physicalNew,
-    ]);
-    final filtered = <_LocalRenameOp>[];
-    for (var i = 0; i < ops.length; i++) {
-      if (shouldStop()) return;
-      final op = ops[i];
-      if (targetsExist[i] && !sources.contains(_norm(op.physicalNew))) {
-        acc.collision++;
-        report(op.newName);
-        continue;
-      }
-      filtered.add(op);
-    }
-
-    final needsTwoPhase = filtered.any(
-      (o) => sources.contains(_norm(o.physicalNew)),
-    );
-
-    if (needsTwoPhase) {
-      await _applyTwoPhase(filtered, acc, report, shouldStop);
-    } else {
-      for (final op in filtered) {
-        if (shouldStop()) return;
-        await _applyDirect(op, acc);
-        report(op.newName);
-      }
-    }
-  }
-
-  Future<void> _applyDirect(_LocalRenameOp op, _MutableOutcome acc) async {
-    final r = await FileSystemService.renameAsync(op.physicalOld, op.newName);
-    switch (r) {
-      case RenameSuccess():
-        acc.succeeded++;
-      case RenameAlreadyExists():
-        acc.collision++;
-      case RenameInvalidName():
-        acc.invalid++;
-      case RenameError():
-        acc.other++;
-      case RenameNoChange():
-        break;
-    }
-  }
-
-  Future<void> _applyTwoPhase(
-    List<_LocalRenameOp> ops,
-    _MutableOutcome acc,
-    void Function(String currentName) report,
-    bool Function() shouldStop,
-  ) async {
-    final stamp = DateTime.now().millisecondsSinceEpoch;
-    final staged = <({String tempPath, String finalName})>[];
-    for (var i = 0; i < ops.length; i++) {
-      if (shouldStop()) return;
-      final op = ops[i];
-      final tempName = '.waydir-rename-$stamp-$i.tmp';
-      final dir = PlatformPaths.parentOf(op.physicalOld);
-      final tempPath = '$dir${PlatformPaths.separator}$tempName';
-      final r = await FileSystemService.renameAsync(op.physicalOld, tempName);
-      if (r is RenameSuccess) {
-        staged.add((tempPath: tempPath, finalName: op.newName));
-      } else {
-        switch (r) {
-          case RenameAlreadyExists():
-            acc.collision++;
-          case RenameInvalidName():
-            acc.invalid++;
-          case RenameError():
-            acc.other++;
-          default:
-            acc.other++;
-        }
-        report(op.newName);
-      }
-    }
-    for (final s in staged) {
-      if (shouldStop()) return;
-      final r = await FileSystemService.renameAsync(s.tempPath, s.finalName);
-      if (r is RenameSuccess) {
-        acc.succeeded++;
-      } else {
-        acc.other++;
-      }
-      report(s.finalName);
-    }
-  }
-
-  Future<void> _multiRenameSftp(
-    List<({String path, String newName})> renames,
-    _MutableOutcome acc,
-    void Function(String currentName) report,
-    bool Function() shouldStop,
-  ) async {
-    if (renames.isEmpty) return;
-    final fs = const SftpFs();
-
-    final ops = <_SftpRenameOp>[];
-    for (final r in renames) {
-      if (shouldStop()) return;
-      if (!PlatformPaths.isValidFileName(r.newName)) {
-        acc.invalid++;
-        report(r.newName);
-        continue;
-      }
-      final parent = PlatformPaths.parentOf(r.path);
-      final newPath = '$parent/${r.newName}';
-      if (r.path == newPath) {
-        report(r.newName);
-        continue;
-      }
-      ops.add(_SftpRenameOp(oldPath: r.path, newPath: newPath));
-    }
-
-    final sources = ops.map((o) => o.oldPath).toSet();
-    final filtered = <_SftpRenameOp>[];
-    for (final op in ops) {
-      if (shouldStop()) return;
-      if (sources.contains(op.newPath)) {
-        filtered.add(op);
-        continue;
-      }
-      if (await fs.exists(op.newPath)) {
-        acc.collision++;
-        report(PlatformPaths.fileName(op.newPath));
-        continue;
-      }
-      filtered.add(op);
-    }
-
-    final needsTwoPhase = filtered.any((o) => sources.contains(o.newPath));
-    if (!needsTwoPhase) {
-      for (final op in filtered) {
-        if (shouldStop()) return;
-        try {
-          await fs.rename(op.oldPath, op.newPath);
-          acc.succeeded++;
-        } catch (e, st) {
-          log.warn('navigation', 'rename failed', error: e, stack: st);
-          acc.other++;
-        }
-        report(PlatformPaths.fileName(op.newPath));
-      }
-
-      return;
-    }
-
-    final stamp = DateTime.now().millisecondsSinceEpoch;
-    final staged = <({String tempPath, String finalPath})>[];
-    for (var i = 0; i < filtered.length; i++) {
-      if (shouldStop()) return;
-      final op = filtered[i];
-      final tempPath =
-          '${PlatformPaths.parentOf(op.oldPath)}/.waydir-rename-$stamp-$i.tmp';
-      try {
-        await fs.rename(op.oldPath, tempPath);
-        staged.add((tempPath: tempPath, finalPath: op.newPath));
-      } catch (e, st) {
-        log.warn('navigation', 'rename staging failed', error: e, stack: st);
-        acc.other++;
-        report(PlatformPaths.fileName(op.newPath));
-      }
-    }
-    for (final s in staged) {
-      if (shouldStop()) return;
-      try {
-        await fs.rename(s.tempPath, s.finalPath);
-        acc.succeeded++;
-      } catch (e, st) {
-        log.warn(
-          'navigation',
-          'rename finalization failed',
-          error: e,
-          stack: st,
-        );
-        acc.other++;
-      }
-      report(PlatformPaths.fileName(s.finalPath));
-    }
-  }
-
-  void _multiRenameArchive(
-    List<({ArchiveLocation loc, String oldPath, String newName})> renames,
-    _MutableOutcome acc,
-    void Function(String currentName) report,
-    bool Function() shouldStop,
-  ) {
-    for (final r in renames) {
-      if (shouldStop()) return;
-      if (!PlatformPaths.isValidFileName(r.newName)) {
-        acc.invalid++;
-        report(r.newName);
-        continue;
-      }
-      operationStore.enqueueArchiveEdit(
-        archivePath: r.loc.archivePath,
-        displayDir: currentPath.value,
-        renameFromInner: r.loc.innerPath,
-        renameToName: r.newName,
-      );
-      acc.succeeded++;
-      report(r.newName);
-    }
+    return outcome;
   }
 
   String _norm(String path) =>
@@ -2502,16 +1879,14 @@ class NavigationStore {
     _showHiddenDisposer = null;
     _ghostSelectionDisposer?.call();
     _ghostSelectionDisposer = null;
-    _orderHistoryDisposer?.call();
-    _orderHistoryDisposer = null;
+    _orderReconciler.dispose();
     _sortDefaultsDisposer?.call();
     _sortDefaultsDisposer = null;
     _gitStatusDisposer?.call();
     _gitStatusDisposer = null;
     _fileTagsDisposer?.call();
     _fileTagsDisposer = null;
-    _treeLoadDisposer?.call();
-    _treeLoadDisposer = null;
+    _treeController.dispose();
     _sizeBarsDisposer?.call();
     _sizeBarsDisposer = null;
     _tagDecorations.dispose();
@@ -2886,80 +2261,4 @@ class NavigationStore {
 
   void moveCursorToEnd({bool isRepeat = false}) =>
       _selectionController.moveCursorToEnd(isRepeat: isRepeat);
-}
-
-class _FolderState {
-  final Set<String> selectedPaths;
-  final String? cursorPath;
-  final double? cursorRow;
-  final Set<String> treeExpanded;
-
-  _FolderState({
-    required this.selectedPaths,
-    required this.cursorPath,
-    this.cursorRow,
-    this.treeExpanded = const {},
-  });
-}
-
-class MultiRenameOutcome {
-  final int succeeded;
-  final int invalid;
-  final int collision;
-  final int other;
-  final bool blocked;
-
-  const MultiRenameOutcome({
-    required this.succeeded,
-    required this.invalid,
-    required this.collision,
-    required this.other,
-    this.blocked = false,
-  });
-
-  const MultiRenameOutcome.empty()
-    : succeeded = 0,
-      invalid = 0,
-      collision = 0,
-      other = 0,
-      blocked = false;
-
-  int get failed => invalid + collision + other;
-  int get total => succeeded + failed;
-}
-
-typedef MultiRenameProgressCallback =
-    void Function(int processed, int total, String currentName);
-
-class _MutableOutcome {
-  int succeeded = 0;
-  int invalid = 0;
-  int collision = 0;
-  int other = 0;
-
-  MultiRenameOutcome freeze() => MultiRenameOutcome(
-    succeeded: succeeded,
-    invalid: invalid,
-    collision: collision,
-    other: other,
-  );
-}
-
-class _LocalRenameOp {
-  final String physicalOld;
-  final String physicalNew;
-  final String newName;
-
-  const _LocalRenameOp({
-    required this.physicalOld,
-    required this.physicalNew,
-    required this.newName,
-  });
-}
-
-class _SftpRenameOp {
-  final String oldPath;
-  final String newPath;
-
-  const _SftpRenameOp({required this.oldPath, required this.newPath});
 }
