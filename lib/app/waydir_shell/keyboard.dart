@@ -18,6 +18,7 @@ mixin _WaydirKeyboardMixin
         _WaydirStateBase,
         _WaydirActionsMixin,
         _WaydirTerminalMixin,
+        _WaydirPluginsMixin,
         _WaydirMenuMixin,
         _WaydirCommandPaletteMixin {
   bool _acceptCursorRepeat() {

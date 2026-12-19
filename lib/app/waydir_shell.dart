@@ -97,6 +97,7 @@ import '../ui/window/window.dart';
 part 'waydir_shell/base.dart';
 part 'waydir_shell/actions.dart';
 part 'waydir_shell/terminal.dart';
+part 'waydir_shell/plugins.dart';
 part 'waydir_shell/menus.dart';
 part 'waydir_shell/command_palette.dart';
 part 'waydir_shell/keyboard.dart';
@@ -113,6 +114,7 @@ class _WaydirShellState extends State<WaydirShell>
         _WaydirStateBase,
         _WaydirActionsMixin,
         _WaydirTerminalMixin,
+        _WaydirPluginsMixin,
         _WaydirMenuMixin,
         _WaydirCommandPaletteMixin,
         _WaydirKeyboardMixin {
