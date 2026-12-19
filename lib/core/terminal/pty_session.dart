@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:waydir_term/xterm.dart';
 
-import '../fs/waydir_core_loader.dart';
+import 'pty_ffi.dart';
 
 const _minPollInterval = Duration(milliseconds: 12);
 const _maxPollInterval = Duration(milliseconds: 32);
@@ -55,7 +55,7 @@ class PtySession {
   void writeInput(String data) {
     final i = _id;
     if (i == null || data.isEmpty) return;
-    WaydirCoreLoader.ptyWrite(i, utf8.encode(data));
+    PtyFfi.write(i, utf8.encode(data));
     _wake();
   }
 
@@ -70,7 +70,7 @@ class PtySession {
   }) {
     if (_id != null) return true;
     _onExit = onExit;
-    final id = WaydirCoreLoader.ptyOpen(
+    final id = PtyFfi.open(
       shell: shell,
       cwd: cwd,
       args: args,
@@ -84,12 +84,12 @@ class PtySession {
     terminal.onOutput = (data) {
       final i = _id;
       if (i == null) return;
-      WaydirCoreLoader.ptyWrite(i, utf8.encode(data));
+      PtyFfi.write(i, utf8.encode(data));
       _wake();
     };
     terminal.onResize = (w, h, pw, ph) {
       final i = _id;
-      if (i != null) WaydirCoreLoader.ptyResize(i, w, h);
+      if (i != null) PtyFfi.resize(i, w, h);
     };
 
     _schedule();
@@ -111,12 +111,12 @@ class PtySession {
   void _tick() {
     final id = _id;
     if (id == null) return;
-    final data = WaydirCoreLoader.ptyRead(id);
+    final data = PtyFfi.read(id);
     final hadData = data != null && data.isNotEmpty;
     if (hadData) {
       _decoder.add(data);
     }
-    if (!WaydirCoreLoader.ptyAlive(id)) {
+    if (!PtyFfi.alive(id)) {
       _exited = true;
       _poll?.cancel();
       _poll = null;
@@ -135,7 +135,7 @@ class PtySession {
     _poll = null;
     final id = _id;
     _id = null;
-    if (id != null) WaydirCoreLoader.ptyClose(id);
+    if (id != null) PtyFfi.close(id);
     _decoder.close();
   }
 }

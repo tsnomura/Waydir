@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waydir/core/models/file_entry.dart';
+import 'package:waydir/core/fs/fs_ffi.dart';
 import 'package:waydir/core/fs/waydir_core_loader.dart';
 
 void main() {
@@ -17,7 +18,7 @@ void main() {
       File('${root.path}/beta.txt').writeAsStringSync('hello');
       File('${root.path}/Alpha.bin').writeAsBytesSync([1, 2, 3, 4]);
 
-      final blob = WaydirCoreLoader.listDir(root.path);
+      final blob = FsFfi.listDir(root.path);
       expect(blob, isNotNull);
       final entries = FileEntryCodec.decode(blob!);
 
@@ -39,6 +40,6 @@ void main() {
     expect(WaydirCoreLoader.load(), isNotNull);
     final missing =
         '${Directory.systemTemp.path}/waydir_does_not_exist_zzz_123';
-    expect(WaydirCoreLoader.listDir(missing), isNull);
+    expect(FsFfi.listDir(missing), isNull);
   });
 }

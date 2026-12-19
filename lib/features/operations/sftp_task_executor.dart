@@ -7,7 +7,7 @@ import 'dart:typed_data';
 
 import '../../core/fs/sftp_fs.dart';
 import '../../core/fs/sftp_session_manager.dart';
-import '../../core/fs/waydir_core_loader.dart';
+import '../../core/fs/sftp_ffi.dart';
 import '../../core/models/file_entry.dart';
 import '../../core/models/file_operation.dart';
 import '../../core/platform/platform_paths.dart';
@@ -813,8 +813,8 @@ Future<void> _uploadLocalToSftp(
   }
   final remote = SftpSessionManager.remotePath(dst);
 
-  if (WaydirCoreLoader.supportsSftpStreaming()) {
-    final writerId = WaydirCoreLoader.sftpOpenWriter(rec.sessionId, remote);
+  if (SftpFfi.supportsStreaming()) {
+    final writerId = SftpFfi.openWriter(rec.sessionId, remote);
     if (writerId == null) {
       throw FileSystemException(t.errors.sftpOpenWriterFailed, dst);
     }
@@ -827,7 +827,7 @@ Future<void> _uploadLocalToSftp(
           _checkCancelled(isCancelled);
           final end = math.min(data.length, offset + _chunkBytes);
           final part = Uint8List.sublistView(data, offset, end);
-          if (!WaydirCoreLoader.sftpWriterWrite(writerId, part)) {
+          if (!SftpFfi.writerWrite(writerId, part)) {
             throw FileSystemException(t.errors.sftpWriteFailed, dst);
           }
           offset = end;
@@ -836,19 +836,19 @@ Future<void> _uploadLocalToSftp(
         }
       }
     } catch (e) {
-      WaydirCoreLoader.sftpWriterClose(writerId);
+      SftpFfi.writerClose(writerId);
       rethrow;
     }
-    final closed = WaydirCoreLoader.sftpWriterClose(writerId);
+    final closed = SftpFfi.writerClose(writerId);
     if (!closed) throw FileSystemException(t.errors.sftpCloseFailed, dst);
 
     return;
   }
 
-  if (!WaydirCoreLoader.supportsSftpWriteChunk()) {
+  if (!SftpFfi.supportsWriteChunk()) {
     final data = await File(src).readAsBytes();
     _checkCancelled(isCancelled);
-    final ok = WaydirCoreLoader.sftpWrite(rec.sessionId, remote, data);
+    final ok = SftpFfi.write(rec.sessionId, remote, data);
     if (!ok) throw FileSystemException(t.errors.sftpWriteFailed, dst);
     onBytes(data.length);
 
@@ -863,7 +863,7 @@ Future<void> _uploadLocalToSftp(
       _checkCancelled(isCancelled);
       final end = math.min(data.length, offset + _chunkBytes);
       final part = Uint8List.sublistView(data, offset, end);
-      final ok = WaydirCoreLoader.sftpWriteChunk(
+      final ok = SftpFfi.writeChunk(
         rec.sessionId,
         remote,
         part,
@@ -877,7 +877,7 @@ Future<void> _uploadLocalToSftp(
     }
   }
   if (!append) {
-    final ok = WaydirCoreLoader.sftpWriteChunk(
+    final ok = SftpFfi.writeChunk(
       rec.sessionId,
       remote,
       Uint8List(0),
@@ -900,8 +900,8 @@ Future<void> _downloadSftpToLocal(
   }
   final remote = SftpSessionManager.remotePath(src);
 
-  if (WaydirCoreLoader.supportsSftpStreaming()) {
-    final opened = WaydirCoreLoader.sftpOpenReader(rec.sessionId, remote);
+  if (SftpFfi.supportsStreaming()) {
+    final opened = SftpFfi.openReader(rec.sessionId, remote);
     if (opened == null) {
       throw FileSystemException(t.errors.sftpOpenReaderFailed, src);
     }
@@ -909,10 +909,7 @@ Future<void> _downloadSftpToLocal(
     try {
       while (true) {
         _checkCancelled(isCancelled);
-        final chunk = WaydirCoreLoader.sftpReaderRead(
-          opened.readerId,
-          _chunkBytes,
-        );
+        final chunk = SftpFfi.readerRead(opened.readerId, _chunkBytes);
         if (chunk == null) {
           throw FileSystemException(t.errors.sftpReadFailed, src);
         }
@@ -922,7 +919,7 @@ Future<void> _downloadSftpToLocal(
         await Future<void>.delayed(Duration.zero);
       }
     } finally {
-      WaydirCoreLoader.sftpReaderClose(opened.readerId);
+      SftpFfi.readerClose(opened.readerId);
       await sink.close();
     }
 
@@ -935,7 +932,7 @@ Future<void> _downloadSftpToLocal(
     while (offset < size) {
       _checkCancelled(isCancelled);
       final length = math.min(size - offset, _chunkBytes);
-      final chunk = WaydirCoreLoader.sftpRead(
+      final chunk = SftpFfi.read(
         rec.sessionId,
         remote,
         start: offset,
@@ -973,56 +970,50 @@ Future<void> _copySftpToSftp(
   final srcRemote = SftpSessionManager.remotePath(src);
   final dstRemote = SftpSessionManager.remotePath(dst);
 
-  if (WaydirCoreLoader.supportsSftpStreaming()) {
-    final opened = WaydirCoreLoader.sftpOpenReader(srcRec.sessionId, srcRemote);
+  if (SftpFfi.supportsStreaming()) {
+    final opened = SftpFfi.openReader(srcRec.sessionId, srcRemote);
     if (opened == null) {
       throw FileSystemException(t.errors.sftpOpenReaderFailed, src);
     }
-    final writerId = WaydirCoreLoader.sftpOpenWriter(
-      dstRec.sessionId,
-      dstRemote,
-    );
+    final writerId = SftpFfi.openWriter(dstRec.sessionId, dstRemote);
     if (writerId == null) {
-      WaydirCoreLoader.sftpReaderClose(opened.readerId);
+      SftpFfi.readerClose(opened.readerId);
       throw FileSystemException(t.errors.sftpOpenWriterFailed, dst);
     }
     try {
       while (true) {
         _checkCancelled(isCancelled);
-        final chunk = WaydirCoreLoader.sftpReaderRead(
-          opened.readerId,
-          _chunkBytes,
-        );
+        final chunk = SftpFfi.readerRead(opened.readerId, _chunkBytes);
         if (chunk == null) {
           throw FileSystemException(t.errors.sftpReadFailed, src);
         }
         if (chunk.isEmpty) break;
-        if (!WaydirCoreLoader.sftpWriterWrite(writerId, chunk)) {
+        if (!SftpFfi.writerWrite(writerId, chunk)) {
           throw FileSystemException(t.errors.sftpWriteFailed, dst);
         }
         onBytes(chunk.length);
         await Future<void>.delayed(Duration.zero);
       }
     } catch (e) {
-      WaydirCoreLoader.sftpReaderClose(opened.readerId);
-      WaydirCoreLoader.sftpWriterClose(writerId);
+      SftpFfi.readerClose(opened.readerId);
+      SftpFfi.writerClose(writerId);
       rethrow;
     }
-    WaydirCoreLoader.sftpReaderClose(opened.readerId);
-    if (!WaydirCoreLoader.sftpWriterClose(writerId)) {
+    SftpFfi.readerClose(opened.readerId);
+    if (!SftpFfi.writerClose(writerId)) {
       throw FileSystemException(t.errors.sftpCloseFailed, dst);
     }
 
     return;
   }
 
-  if (!WaydirCoreLoader.supportsSftpWriteChunk()) {
-    final data = WaydirCoreLoader.sftpRead(srcRec.sessionId, srcRemote);
+  if (!SftpFfi.supportsWriteChunk()) {
+    final data = SftpFfi.read(srcRec.sessionId, srcRemote);
     if (data == null) {
       throw FileSystemException(t.errors.sftpReadFailed, src);
     }
     _checkCancelled(isCancelled);
-    final ok = WaydirCoreLoader.sftpWrite(dstRec.sessionId, dstRemote, data);
+    final ok = SftpFfi.write(dstRec.sessionId, dstRemote, data);
     if (!ok) throw FileSystemException(t.errors.sftpWriteFailed, dst);
     onBytes(data.length);
 
@@ -1034,7 +1025,7 @@ Future<void> _copySftpToSftp(
   while (offset < size) {
     _checkCancelled(isCancelled);
     final length = math.min(size - offset, _chunkBytes);
-    final chunk = WaydirCoreLoader.sftpRead(
+    final chunk = SftpFfi.read(
       srcRec.sessionId,
       srcRemote,
       start: offset,
@@ -1044,7 +1035,7 @@ Future<void> _copySftpToSftp(
       throw FileSystemException(t.errors.sftpReadFailed, src);
     }
     if (chunk.isEmpty) break;
-    final ok = WaydirCoreLoader.sftpWriteChunk(
+    final ok = SftpFfi.writeChunk(
       dstRec.sessionId,
       dstRemote,
       chunk,
@@ -1057,7 +1048,7 @@ Future<void> _copySftpToSftp(
     await Future<void>.delayed(Duration.zero);
   }
   if (!append) {
-    final ok = WaydirCoreLoader.sftpWriteChunk(
+    final ok = SftpFfi.writeChunk(
       dstRec.sessionId,
       dstRemote,
       Uint8List(0),

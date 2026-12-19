@@ -3,7 +3,7 @@ import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 
-import '../fs/waydir_core_loader.dart';
+import '../fs/trash_ffi.dart';
 import '../logging/app_logger.dart';
 import 'platform_paths.dart';
 
@@ -113,7 +113,7 @@ class TrashRepository {
   }
 
   Future<List<TrashEntry>> _listWindowsRoot() async {
-    final items = await Isolate.run(WaydirCoreLoader.trashList);
+    final items = await Isolate.run(TrashFfi.list);
     final out = <TrashEntry>[];
     for (final e in items) {
       final vpath = '$kTrashPath/${e.id}';
@@ -278,7 +278,7 @@ class TrashRepository {
     if (PlatformPaths.isWindows) {
       final id = e.nativeId;
       if (id != null) {
-        final fails = WaydirCoreLoader.trashRestore([id]);
+        final fails = TrashFfi.restore([id]);
         if (fails.isNotEmpty) {
           throw FileSystemException(fails.first.message);
         }
@@ -310,7 +310,7 @@ class TrashRepository {
     if (PlatformPaths.isWindows) {
       final id = e.nativeId;
       if (id != null) {
-        final fails = WaydirCoreLoader.trashPurge([id]);
+        final fails = TrashFfi.purge([id]);
         if (fails.isNotEmpty) {
           throw FileSystemException(fails.first.message);
         }

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:signals/signals.dart';
 
-import '../../core/fs/waydir_core_loader.dart';
+import '../../core/fs/fs_ffi.dart';
 import '../../core/logging/app_logger.dart';
 
 class FolderSizeScanner {
@@ -43,7 +43,7 @@ class FolderSizeScanner {
       final path = _pending.removeAt(0);
       int? session;
       try {
-        session = WaydirCoreLoader.folderScanStart(path);
+        session = FsFfi.folderScanStart(path);
       } catch (e, st) {
         log.warn(
           'navigation',
@@ -88,7 +88,7 @@ class FolderSizeScanner {
     final finished = <String>[];
     _sessions.forEach((path, session) {
       try {
-        final r = WaydirCoreLoader.folderScanPoll(session);
+        final r = FsFfi.folderScanPoll(session);
         if (r.done) {
           sizesNext[path] = r.bytes;
           progressNext.remove(path);
@@ -113,7 +113,7 @@ class FolderSizeScanner {
       final session = _sessions.remove(path);
       if (session == null) continue;
       try {
-        WaydirCoreLoader.folderScanFree(session);
+        FsFfi.folderScanFree(session);
       } catch (e, st) {
         log.warn(
           'navigation',
@@ -137,8 +137,8 @@ class FolderSizeScanner {
     _timer = null;
     for (final session in _sessions.values) {
       try {
-        WaydirCoreLoader.folderScanCancel(session);
-        WaydirCoreLoader.folderScanFree(session);
+        FsFfi.folderScanCancel(session);
+        FsFfi.folderScanFree(session);
       } catch (e, st) {
         log.warn(
           'navigation',

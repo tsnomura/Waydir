@@ -9,7 +9,7 @@ import '../logging/app_logger.dart';
 import '../models/file_entry.dart';
 import '../platform/platform_paths.dart';
 import 'sftp_fs.dart';
-import 'waydir_core_loader.dart';
+import 'fs_ffi.dart';
 
 enum _Op {
   list,
@@ -344,7 +344,7 @@ class FsWorkerPool {
     switch (op) {
       case _Op.list:
         final path = args.first as String;
-        final native = WaydirCoreLoader.listDir(path);
+        final native = FsFfi.listDir(path);
         if (native == null) {
           throw FileSystemException(t.errors.directoryNotReadable, path);
         }
@@ -355,11 +355,7 @@ class FsWorkerPool {
         return FileEntryCodec.decode(native);
       case _Op.walk:
         final root = args.first as String;
-        final native = WaydirCoreLoader.enumerate(
-          root,
-          postorder: false,
-          withStat: true,
-        );
+        final native = FsFfi.enumerate(root, postorder: false, withStat: true);
         if (native == null) {
           throw FileSystemException(t.errors.directoryNotReadable, root);
         }
@@ -371,7 +367,7 @@ class FsWorkerPool {
       case _Op.filesEqual:
         final flat = args.first as List<String>;
 
-        return WaydirCoreLoader.filesEqual([
+        return FsFfi.filesEqual([
           for (var i = 0; i + 1 < flat.length; i += 2) (flat[i], flat[i + 1]),
         ]);
       case _Op.exists:

@@ -5,12 +5,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waydir/core/fs/waydir_core_loader.dart';
+import 'package:waydir/core/terminal/pty_ffi.dart';
 import 'package:waydir/core/terminal/pty_session.dart';
 
 void main() {
   test('PtySession reports exit once the shell process exits', () async {
     expect(WaydirCoreLoader.load(), isNotNull);
-    expect(WaydirCoreLoader.supportsPty(), isTrue);
+    expect(PtyFfi.supportsPty(), isTrue);
 
     final session = PtySession();
     final shell = Platform.isWindows ? 'cmd.exe' : '/bin/sh';
