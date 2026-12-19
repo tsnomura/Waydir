@@ -242,6 +242,25 @@ mixin FileItemState<T extends FileItemWidget> on State<T> {
     );
   }
 
+  Widget wrapDraggable({
+    required Widget child,
+    required Widget Function(BuildContext, Widget) dragBuilder,
+    bool enabled = true,
+  }) {
+    if (!enabled || widget.entry.isGhost) return child;
+
+    return DragItemWidget(
+      dragItemProvider: provideDragItem,
+      allowedOperations: () => [DropOperation.copy, DropOperation.move],
+      canAddItemToExistingSession: true,
+      dragBuilder: dragBuilder,
+      child: DraggableWidget(
+        onDragConfiguration: expandDragConfiguration,
+        child: child,
+      ),
+    );
+  }
+
   Future<TargetedWidgetSnapshot> _transparentDragSnapshot(
     TargetedWidgetSnapshot preview,
   ) async {
