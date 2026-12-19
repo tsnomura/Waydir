@@ -7,7 +7,7 @@ import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
-import '../../core/fs/waydir_core_loader.dart';
+import '../../core/pdf/pdf_ffi.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/models/file_entry.dart';
 import '../../core/platform/app_dirs.dart';
@@ -124,4 +124,4 @@ class PdfThumbnailCache {
 }
 
 Future<PdfRenderedPage?> _renderInIsolate(String path, int width) =>
-    Isolate.run(() => WaydirCoreLoader.pdfRenderPage(path, 0, width));
+    Isolate.run(() => PdfFfi.renderPage(path, 0, width));

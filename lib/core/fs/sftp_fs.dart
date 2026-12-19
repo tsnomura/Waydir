@@ -8,7 +8,7 @@ import '../models/file_entry.dart';
 import '../platform/platform_paths.dart';
 import 'fs_backend.dart';
 import 'sftp_session_manager.dart';
-import 'waydir_core_loader.dart';
+import 'sftp_ffi.dart';
 
 class SftpFs implements FsBackend {
   const SftpFs();
@@ -66,7 +66,7 @@ class SftpFs implements FsBackend {
     final remote = _remote(path);
     final buf = await _withReconnect(
       path,
-      (sessionId) => WaydirCoreLoader.sftpList(sessionId, remote),
+      (sessionId) => SftpFfi.list(sessionId, remote),
       (r) => r == null,
     );
     if (buf == null) {
@@ -92,7 +92,7 @@ class SftpFs implements FsBackend {
     final remote = _remote(path);
     final s = await _withReconnect(
       path,
-      (sessionId) => WaydirCoreLoader.sftpStat(sessionId, remote),
+      (sessionId) => SftpFfi.stat(sessionId, remote),
       (r) => r == null,
     );
     if (s == null || !s.exists) return null;
@@ -125,12 +125,7 @@ class SftpFs implements FsBackend {
     final length = (end != null && start != null) ? end - start : -1;
     final bytes = await _withReconnect(
       path,
-      (sessionId) => WaydirCoreLoader.sftpRead(
-        sessionId,
-        remote,
-        start: s,
-        length: length,
-      ),
+      (sessionId) => SftpFfi.read(sessionId, remote, start: s, length: length),
       (r) => r == null,
     );
     if (bytes == null) {
@@ -148,7 +143,7 @@ class SftpFs implements FsBackend {
     final remote = _remote(path);
     final ok = await _withReconnect(
       path,
-      (sessionId) => WaydirCoreLoader.sftpWrite(sessionId, remote, bytes),
+      (sessionId) => SftpFfi.write(sessionId, remote, bytes),
       (r) => !r,
     );
     if (!ok) throw FileSystemException(t.errors.sftpWriteFailed, path);
@@ -159,8 +154,7 @@ class SftpFs implements FsBackend {
     final remote = _remote(path);
     final ok = await _withReconnect(
       path,
-      (sessionId) =>
-          WaydirCoreLoader.sftpMkdir(sessionId, remote, recursive: recursive),
+      (sessionId) => SftpFfi.mkdir(sessionId, remote, recursive: recursive),
       (r) => !r,
     );
     if (!ok) throw FileSystemException(t.errors.sftpMkdirFailed, path);
@@ -171,8 +165,7 @@ class SftpFs implements FsBackend {
     final remote = _remote(path);
     final ok = await _withReconnect(
       path,
-      (sessionId) =>
-          WaydirCoreLoader.sftpRemove(sessionId, remote, recursive: recursive),
+      (sessionId) => SftpFfi.remove(sessionId, remote, recursive: recursive),
       (r) => !r,
     );
     if (!ok) throw FileSystemException(t.errors.sftpRemoveFailed, path);
@@ -184,8 +177,7 @@ class SftpFs implements FsBackend {
     final toRemote = _remote(to);
     final ok = await _withReconnect(
       from,
-      (sessionId) =>
-          WaydirCoreLoader.sftpRename(sessionId, fromRemote, toRemote),
+      (sessionId) => SftpFfi.rename(sessionId, fromRemote, toRemote),
       (r) => !r,
     );
     if (!ok) throw FileSystemException(t.errors.sftpRenameFailed, from);

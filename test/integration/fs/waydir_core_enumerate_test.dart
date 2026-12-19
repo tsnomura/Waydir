@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waydir/core/models/file_entry.dart';
+import 'package:waydir/core/fs/fs_ffi.dart';
 import 'package:waydir/core/fs/waydir_core_loader.dart';
 
 void main() {
@@ -17,7 +18,7 @@ void main() {
       File('${root.path}/a/top.txt').writeAsStringSync('1');
       File('${root.path}/a/b/c/.hidden_deep').writeAsStringSync('2');
 
-      final blob = WaydirCoreLoader.enumerate(root.path, postorder: true);
+      final blob = FsFfi.enumerate(root.path, postorder: true);
       expect(blob, isNotNull);
       final entries = FileEntryCodec.decode(blob!);
       final paths = entries.map((e) => e.path).toList();

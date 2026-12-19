@@ -19,7 +19,8 @@ import '../terminal/terminal.dart';
 import '../../i18n/strings.g.dart';
 import 'fs_worker_pool.dart';
 import 'safe_file_replace.dart';
-import 'waydir_core_loader.dart';
+import 'fs_ffi.dart';
+import 'trash_ffi.dart';
 import 'trash_service.dart';
 
 sealed class RenameResult {
@@ -339,11 +340,7 @@ class FileSystemService {
         // symlinks, junctions, cloud-sync placeholders — deep-copying what's
         // really inside rather than stopping at them) instead of a
         // sequential per-file Dart listSync/statSync recursion.
-        final native = WaydirCoreLoader.enumerate(
-          src,
-          postorder: false,
-          withStat: true,
-        );
+        final native = FsFfi.enumerate(src, postorder: false, withStat: true);
         if (native == null) {
           final message = _friendlyError(
             FileSystemException(t.errors.directoryNotReadable, src),
@@ -355,7 +352,7 @@ class FileSystemService {
         }
         Map<String, FileEntry>? destEntries;
         if (Directory(targetPath).existsSync()) {
-          final destNative = WaydirCoreLoader.enumerate(
+          final destNative = FsFfi.enumerate(
             targetPath,
             postorder: false,
             withStat: true,
@@ -1139,7 +1136,7 @@ class FileSystemService {
             ErrorMessage(path: src, message: t.errors.notFound),
           );
         } else if (type == FileSystemEntityType.directory) {
-          final native = WaydirCoreLoader.enumerate(src, postorder: false);
+          final native = FsFfi.enumerate(src, postorder: false);
           if (native == null) {
             errors.add(
               TaskError(
@@ -1406,8 +1403,8 @@ class FileSystemService {
             .toList();
         final ids = [for (final entry in nativeEntries) entry.nativeId!];
         final failures = type == TaskType.trashRestore
-            ? WaydirCoreLoader.trashRestore(ids)
-            : WaydirCoreLoader.trashPurge(ids);
+            ? TrashFfi.restore(ids)
+            : TrashFfi.purge(ids);
         final entriesById = {
           for (final entry in nativeEntries) entry.nativeId!: entry,
         };

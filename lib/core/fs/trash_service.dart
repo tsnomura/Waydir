@@ -1,4 +1,4 @@
-import 'waydir_core_loader.dart';
+import 'trash_ffi.dart';
 
 abstract class TrashService {
   Future<List<WaydirTrashFailure>> trashAll(List<String> paths);
@@ -9,6 +9,6 @@ abstract class TrashService {
 class _NativeTrashService implements TrashService {
   @override
   Future<List<WaydirTrashFailure>> trashAll(List<String> paths) async {
-    return WaydirCoreLoader.trash(paths);
+    return TrashFfi.trash(paths);
   }
 }

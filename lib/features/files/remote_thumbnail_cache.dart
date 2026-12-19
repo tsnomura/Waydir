@@ -6,7 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/fs/sftp_session_manager.dart';
-import '../../core/fs/waydir_core_loader.dart';
+import '../../core/fs/sftp_ffi.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/models/file_entry.dart';
 import '../../core/platform/app_dirs.dart';
@@ -105,7 +105,7 @@ bool _downloadChunks(int sessionId, String remote, int size, String tmpPath) {
     while (offset < size) {
       final remaining = size - offset;
       final length = remaining < _chunkBytes ? remaining : _chunkBytes;
-      final chunk = WaydirCoreLoader.sftpRead(
+      final chunk = SftpFfi.read(
         sessionId,
         remote,
         start: offset,

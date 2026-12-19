@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:waydir/core/models/file_entry.dart';
+import 'package:waydir/core/fs/fs_ffi.dart';
 import 'package:waydir/core/fs/waydir_core_loader.dart';
 
 void main() {
@@ -24,7 +25,7 @@ void main() {
       File('${sub.path}/alpha_deep.log').writeAsStringSync('y');
       File('${sub.path}/unrelated.bin').writeAsStringSync('z');
 
-      final blob = WaydirCoreLoader.search(root.path, 'alpha', true);
+      final blob = FsFfi.search(root.path, 'alpha', true);
       expect(blob, isNotNull);
       final entries = FileEntryCodec.decode(blob!);
       final names = entries.map((e) => e.name).toSet();
@@ -47,12 +48,7 @@ void main() {
         '${root.path}/bin.dat',
       ).writeAsBytesSync([0x00, 0x4e, 0x45, 0x45, 0x44, 0x4c, 0x45]);
 
-      final blob = WaydirCoreLoader.search(
-        root.path,
-        'needle',
-        true,
-        content: true,
-      );
+      final blob = FsFfi.search(root.path, 'needle', true, content: true);
       expect(blob, isNotNull);
       final names = FileEntryCodec.decode(blob!).map((e) => e.name).toSet();
       expect(names, contains('hit.txt'));

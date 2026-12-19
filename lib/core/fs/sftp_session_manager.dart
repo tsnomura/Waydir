@@ -4,7 +4,7 @@ import 'dart:isolate';
 import '../locations/location_resolver.dart'
     show SftpCredentials, SftpAuthMethod;
 import '../locations/location_uri.dart';
-import 'waydir_core_loader.dart';
+import 'sftp_ffi.dart';
 
 enum SftpOpenStatus { ok, authRequired, error }
 
@@ -154,9 +154,9 @@ class SftpSessionManager {
       Isolate.run(() => _defaultRemotePathSync(sessionId, user));
 
   static String _defaultRemotePathSync(int sessionId, String user) {
-    final home = WaydirCoreLoader.sftpRealPath(sessionId, '.');
+    final home = SftpFfi.realPath(sessionId, '.');
     if (home != null && home.startsWith('/')) {
-      final stat = WaydirCoreLoader.sftpStat(sessionId, home);
+      final stat = SftpFfi.stat(sessionId, home);
       if (stat != null && stat.exists && stat.isDir) {
         return home;
       }
@@ -166,7 +166,7 @@ class SftpSessionManager {
       if (user.isNotEmpty) '/Users/$user',
     ];
     for (final path in candidates) {
-      final stat = WaydirCoreLoader.sftpStat(sessionId, path);
+      final stat = SftpFfi.stat(sessionId, path);
       if (stat != null && stat.exists && stat.isDir) {
         return path;
       }
@@ -217,7 +217,7 @@ class SftpSessionManager {
     }
 
     final result = await Isolate.run(
-      () => WaydirCoreLoader.sftpOpen(
+      () => SftpFfi.open(
         host: host,
         port: port,
         user: user,
@@ -231,7 +231,7 @@ class SftpSessionManager {
     if (raced != null && result.isOk) {
       if (raced.sessionId != result.sessionId) {
         final orphan = result.sessionId;
-        unawaited(Isolate.run(() => WaydirCoreLoader.sftpClose(orphan)));
+        unawaited(Isolate.run(() => SftpFfi.close(orphan)));
       }
 
       return SftpOpenOutcome(
@@ -266,7 +266,7 @@ class SftpSessionManager {
 
   /// Sprawdza, czy sesja wciąż odpowiada (lekki round-trip: canonicalize).
   static Future<bool> isAlive(int sessionId) =>
-      Isolate.run(() => WaydirCoreLoader.sftpRealPath(sessionId, '.') != null);
+      Isolate.run(() => SftpFfi.realPath(sessionId, '.') != null);
 
   /// Próbuje otworzyć sesję dla `host`/`port`/`username`: najpierw bez danych
   /// logowania (klucze auto), a gdy serwer zażąda auth — przez
@@ -386,7 +386,7 @@ class SftpSessionManager {
     final rec = _byRoot.remove(root);
     if (rec != null) {
       final id = rec.sessionId;
-      unawaited(Isolate.run(() => WaydirCoreLoader.sftpClose(id)));
+      unawaited(Isolate.run(() => SftpFfi.close(id)));
     }
   }
 
@@ -405,7 +405,7 @@ class SftpSessionManager {
 
   static void debugReset() {
     for (final rec in _byRoot.values) {
-      WaydirCoreLoader.sftpClose(rec.sessionId);
+      SftpFfi.close(rec.sessionId);
     }
     _byRoot.clear();
   }
