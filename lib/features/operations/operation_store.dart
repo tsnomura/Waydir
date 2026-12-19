@@ -13,6 +13,10 @@ import '../../core/logging/app_logger.dart';
 import '../../core/models/app_notification.dart';
 import '../../core/models/file_operation.dart';
 import '../../core/fs/file_system_service.dart';
+import '../../core/fs/workers/archive_workers.dart';
+import '../../core/fs/workers/copy_worker.dart';
+import '../../core/fs/workers/delete_trash_workers.dart';
+import '../../core/fs/workers/move_worker.dart';
 import '../../core/platform/platform_paths.dart';
 import '../../core/platform/trash_location.dart';
 import '../../core/settings/settings_store.dart';
@@ -869,24 +873,22 @@ class OperationStore {
     void Function(List<dynamic>) entryPoint;
     switch (task.type) {
       case TaskType.copy:
-        entryPoint = useSftp ? sftpCopyWorker : FileSystemService.copyWorker;
+        entryPoint = useSftp ? sftpCopyWorker : copyWorker;
       case TaskType.move:
-        entryPoint = useSftp ? sftpMoveWorker : FileSystemService.moveWorker;
+        entryPoint = useSftp ? sftpMoveWorker : moveWorker;
       case TaskType.delete:
-        entryPoint = useSftp
-            ? sftpDeleteWorker
-            : FileSystemService.deleteWorker;
+        entryPoint = useSftp ? sftpDeleteWorker : deleteWorker;
       case TaskType.trash:
-        entryPoint = FileSystemService.trashWorker;
+        entryPoint = trashWorker;
       case TaskType.trashRestore:
       case TaskType.trashDelete:
-        entryPoint = FileSystemService.trashEntryWorker;
+        entryPoint = trashEntryWorker;
       case TaskType.extract:
-        entryPoint = FileSystemService.extractWorker;
+        entryPoint = extractWorker;
       case TaskType.compress:
-        entryPoint = FileSystemService.compressWorker;
+        entryPoint = compressWorker;
       case TaskType.archiveEdit:
-        entryPoint = FileSystemService.archiveEditWorker;
+        entryPoint = archiveEditWorker;
       case TaskType.plugin:
         throw StateError('plugin tasks are executed by the plugin runner');
     }
