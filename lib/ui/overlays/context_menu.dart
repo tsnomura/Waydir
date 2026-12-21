@@ -389,23 +389,23 @@ class _ContextMenuBodyState extends State<_ContextMenuBody> {
       onExit: (_) => widget.onExitMenu(),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 180, maxWidth: 360),
-        child: IntrinsicWidth(
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: AppColors.bgSurface,
-              borderRadius: BorderRadius.zero,
-              border: Border.all(color: AppColors.borderColor),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.5),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppColors.bgSurface,
+            borderRadius: BorderRadius.zero,
+            border: Border.all(color: AppColors.borderColor),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.5),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: IntrinsicWidth(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -558,14 +558,15 @@ class _ContextMenuItemTileState extends State<_ContextMenuItemTile> {
               else
                 Icon(item.icon, size: 14, color: fg),
               const SizedBox(width: 8),
-              Text(
-                item.label,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: context.txt.body.copyWith(color: fg),
+              Expanded(
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.txt.body.copyWith(color: fg),
+                ),
               ),
-              const Spacer(),
               if (item.shortcut != null) ...[
                 const SizedBox(width: 16),
                 Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:waydir/ui/icons/waydir_icons.dart';
 import 'package:signals/signals_flutter.dart';
 import '../../core/archive/archive_path.dart';
@@ -82,6 +83,50 @@ class TabChip extends StatefulWidget {
   State<TabChip> createState() => _TabChipState();
 }
 
+const selectTabActionPrefix = 'select_tab:';
+
+List<ContextMenuItem> buildTabListMenuItems(TabsStore tabsStore) {
+  final tabs = tabsStore.tabs.value;
+  final activeIdx = tabsStore.activeIndex.value;
+  final titleCounts = <String, int>{};
+  for (final tab in tabs) {
+    final title = tab.title.value;
+    titleCounts[title] = (titleCounts[title] ?? 0) + 1;
+  }
+
+  return [
+    for (final (index, tab) in tabs.indexed)
+      () {
+        final title = tab.title.value;
+        final path = tab.store.currentPath.value;
+        final parent = (titleCounts[title] ?? 0) > 1
+            ? p.basename(PlatformPaths.parentOf(path))
+            : '';
+        final hint = parent.isNotEmpty ? parent : null;
+        final isActive = index == activeIdx;
+        final icon = isActive
+            ? WaydirIconsRegular.check
+            : _iconForTabLocation(classifyTabLocation(path));
+
+        return ContextMenuItem(
+          icon: icon,
+          label: title,
+          action: '$selectTabActionPrefix${tab.id}',
+          shortcut: hint,
+        );
+      }(),
+  ];
+}
+
+bool handleSelectTabAction(TabsStore tabsStore, String action) {
+  if (!action.startsWith(selectTabActionPrefix)) return false;
+  final id = action.substring(selectTabActionPrefix.length);
+  final idx = tabsStore.tabs.value.indexWhere((t) => t.id == id);
+  if (idx >= 0) tabsStore.selectTab(idx);
+
+  return true;
+}
+
 class _TabChipState extends State<TabChip> {
   bool _hovered = false;
 
@@ -107,8 +152,11 @@ class _TabChipState extends State<TabChip> {
             isToggle: true,
             toggleSignal: store.remoteThumbnails,
           ),
+        ContextMenuItem.divider,
+        ...buildTabListMenuItems(widget.tabsStore),
       ],
       onSelect: (action) {
+        if (handleSelectTabAction(widget.tabsStore, action)) return;
         switch (action) {
           case 'move_to_other_pane':
             widget.onMoveToOtherPane?.call(widget.tab.id);

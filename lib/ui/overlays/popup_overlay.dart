@@ -163,8 +163,11 @@ class _ClampedPositionDelegate extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     return BoxConstraints(
-      maxWidth: constraints.maxWidth,
-      maxHeight: constraints.maxHeight,
+      maxWidth: (constraints.maxWidth - _margin * 2).clamp(0, double.infinity),
+      maxHeight: (constraints.maxHeight - _margin * 2).clamp(
+        0,
+        double.infinity,
+      ),
     );
   }
 
