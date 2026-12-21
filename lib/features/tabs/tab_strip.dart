@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:waydir/ui/icons/waydir_icons.dart';
 import 'package:signals/signals_flutter.dart';
+import '../../ui/overlays/context_menu.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/theme/motion.dart';
 import 'tab_chip.dart';
@@ -109,6 +110,15 @@ class _TabStripState extends State<TabStrip> {
     _scrollBy(delta);
   }
 
+  void _showTabListMenu(Offset position) {
+    showContextMenu(
+      context: context,
+      position: position,
+      items: buildTabListMenuItems(widget.tabsStore),
+      onSelect: (action) => handleSelectTabAction(widget.tabsStore, action),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SignalBuilder(
@@ -133,85 +143,93 @@ class _TabStripState extends State<TabStrip> {
               details.data.moveToOtherPane?.call(details.data.tabId);
             }
           },
-          builder: (context, candidateData, rejectedData) => Container(
-            height: 30,
-            decoration: BoxDecoration(
-              color: widget.isActive ? AppColors.bgSidebar : AppColors.bg,
-              border: Border(
-                bottom: BorderSide(color: AppColors.bgDivider),
-                top: candidateData.isNotEmpty
-                    ? BorderSide(color: AppColors.accent, width: 2)
-                    : BorderSide.none,
-              ),
-            ),
-            child: Row(
-              children: [
-                AnimatedBuilder(
-                  animation: _scrollController,
-                  builder: (context, _) {
-                    if (!_hasMetrics ||
-                        _scrollController.position.pixels <= 0) {
-                      return const SizedBox.shrink();
-                    }
-
-                    return _ScrollButton(
-                      icon: WaydirIconsRegular.caretLeft,
-                      onTap: () => _scrollBy(-_kScrollStep),
-                    );
-                  },
+          builder: (context, candidateData, rejectedData) => GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onSecondaryTapUp: (details) =>
+                _showTabListMenu(details.globalPosition),
+            child: Container(
+              height: 30,
+              decoration: BoxDecoration(
+                color: widget.isActive ? AppColors.bgSidebar : AppColors.bg,
+                border: Border(
+                  bottom: BorderSide(color: AppColors.bgDivider),
+                  top: candidateData.isNotEmpty
+                      ? BorderSide(color: AppColors.accent, width: 2)
+                      : BorderSide.none,
                 ),
-                Expanded(
-                  child: Listener(
-                    onPointerSignal: _onPointerSignal,
-                    child: SingleChildScrollView(
-                      controller: _scrollController,
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final (index, tab) in tabs.indexed)
-                            KeyedSubtree(
-                              key: _slotKeys.putIfAbsent(tab.id, GlobalKey.new),
-                              child: _TabSlot(
-                                key: ValueKey('tab:${tab.id}'),
-                                tab: tab,
-                                index: index,
-                                tabsStore: widget.tabsStore,
-                                onMoveToOtherPane: widget.onMoveToOtherPane,
+              ),
+              child: Row(
+                children: [
+                  AnimatedBuilder(
+                    animation: _scrollController,
+                    builder: (context, _) {
+                      if (!_hasMetrics ||
+                          _scrollController.position.pixels <= 0) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return _ScrollButton(
+                        icon: WaydirIconsRegular.caretLeft,
+                        onTap: () => _scrollBy(-_kScrollStep),
+                      );
+                    },
+                  ),
+                  Expanded(
+                    child: Listener(
+                      onPointerSignal: _onPointerSignal,
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (index, tab) in tabs.indexed)
+                              KeyedSubtree(
+                                key: _slotKeys.putIfAbsent(
+                                  tab.id,
+                                  GlobalKey.new,
+                                ),
+                                child: _TabSlot(
+                                  key: ValueKey('tab:${tab.id}'),
+                                  tab: tab,
+                                  index: index,
+                                  tabsStore: widget.tabsStore,
+                                  onMoveToOtherPane: widget.onMoveToOtherPane,
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                AnimatedBuilder(
-                  animation: _scrollController,
-                  builder: (context, _) {
-                    if (!_hasMetrics ||
-                        _scrollController.position.pixels >=
-                            _scrollController.position.maxScrollExtent) {
-                      return const SizedBox.shrink();
-                    }
+                  AnimatedBuilder(
+                    animation: _scrollController,
+                    builder: (context, _) {
+                      if (!_hasMetrics ||
+                          _scrollController.position.pixels >=
+                              _scrollController.position.maxScrollExtent) {
+                        return const SizedBox.shrink();
+                      }
 
-                    return _ScrollButton(
-                      icon: WaydirIconsRegular.caretRight,
-                      onTap: () => _scrollBy(_kScrollStep),
-                    );
-                  },
-                ),
-                _AddButton(
-                  onTap: () {
-                    final activePath = widget
-                        .tabsStore
-                        .activeTab
-                        .value
-                        .store
-                        .currentPath
-                        .value;
-                    widget.tabsStore.addTab(activePath);
-                  },
-                ),
-              ],
+                      return _ScrollButton(
+                        icon: WaydirIconsRegular.caretRight,
+                        onTap: () => _scrollBy(_kScrollStep),
+                      );
+                    },
+                  ),
+                  _AddButton(
+                    onTap: () {
+                      final activePath = widget
+                          .tabsStore
+                          .activeTab
+                          .value
+                          .store
+                          .currentPath
+                          .value;
+                      widget.tabsStore.addTab(activePath);
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         );
