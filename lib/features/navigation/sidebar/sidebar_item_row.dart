@@ -83,6 +83,7 @@ class SidebarItemRow extends StatefulWidget {
   final bool opensWhenUnmounted;
   final DriveSpace? space;
   final bool collapsed;
+  final bool openInNewTabByDefault;
   final ValueChanged<String> onTap;
   final VoidCallback? onMiddleTap;
   final VoidCallback? onOpenOtherPaneNewTab;
@@ -101,6 +102,7 @@ class SidebarItemRow extends StatefulWidget {
     this.opensWhenUnmounted = false,
     this.space,
     this.collapsed = false,
+    this.openInNewTabByDefault = false,
     required this.onTap,
     this.onMiddleTap,
     this.onOpenOtherPaneNewTab,
@@ -163,16 +165,17 @@ class _SidebarItemRowState extends State<SidebarItemRow> {
         onExit: (_) => setState(() => _hovered = false),
         child: GestureDetector(
           onTap: () {
-            if (_opensInTabs &&
-                HardwareKeyboard.instance.isShiftPressed &&
-                widget.onOpenOtherPaneNewTab != null) {
+            final shift = HardwareKeyboard.instance.isShiftPressed;
+            final ctrl = HardwareKeyboard.instance.isControlPressed;
+            if (_opensInTabs && shift && widget.onOpenOtherPaneNewTab != null) {
               widget.onOpenOtherPaneNewTab!();
 
               return;
             }
-            if (_opensInTabs &&
-                HardwareKeyboard.instance.isControlPressed &&
-                widget.onMiddleTap != null) {
+            final openInNewTab = ctrl
+                ? !widget.openInNewTabByDefault
+                : widget.openInNewTabByDefault;
+            if (_opensInTabs && openInNewTab && widget.onMiddleTap != null) {
               widget.onMiddleTap!();
 
               return;

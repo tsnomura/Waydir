@@ -3106,6 +3106,12 @@ class Translations$preferences$general$en {
 	/// en: 'When on, typing a letter jumps to files starting with it (quickly typed letters combine into a search string; pausing resets it). When off, letters no longer jump — m/u/t/U/C/R/D become dired-style mark/unmark/invert/deselect/copy/move/delete commands instead.'
 	String get typeAheadBufferHint => 'When on, typing a letter jumps to files starting with it (quickly typed letters combine into a search string; pausing resets it). When off, letters no longer jump — m/u/t/U/C/R/D become dired-style mark/unmark/invert/deselect/copy/move/delete commands instead.';
 
+	/// en: 'Open sidebar items in a new tab'
+	String get sidebarOpenInNewTab => 'Open sidebar items in a new tab';
+
+	/// en: 'When on, clicking places, drives, bookmarks, tags, network locations or Connect to server opens them in a new tab (Ctrl+click opens in the current tab). When off, clicking opens in the current tab and Ctrl+click opens in a new tab.'
+	String get sidebarOpenInNewTabHint => 'When on, clicking places, drives, bookmarks, tags, network locations or Connect to server opens them in a new tab (Ctrl+click opens in the current tab). When off, clicking opens in the current tab and Ctrl+click opens in a new tab.';
+
 	/// en: 'Delete key behavior'
 	String get deleteKeyBehavior => 'Delete key behavior';
 
@@ -5007,6 +5013,8 @@ extension on Translations {
 			'preferences.general.rememberFolderSortHint' => 'Save and reuse the sort column and direction for each folder.',
 			'preferences.general.typeAheadBuffer' => 'Type-ahead jump',
 			'preferences.general.typeAheadBufferHint' => 'When on, typing a letter jumps to files starting with it (quickly typed letters combine into a search string; pausing resets it). When off, letters no longer jump — m/u/t/U/C/R/D become dired-style mark/unmark/invert/deselect/copy/move/delete commands instead.',
+			'preferences.general.sidebarOpenInNewTab' => 'Open sidebar items in a new tab',
+			'preferences.general.sidebarOpenInNewTabHint' => 'When on, clicking places, drives, bookmarks, tags, network locations or Connect to server opens them in a new tab (Ctrl+click opens in the current tab). When off, clicking opens in the current tab and Ctrl+click opens in a new tab.',
 			'preferences.general.deleteKeyBehavior' => 'Delete key behavior',
 			'preferences.general.deleteKeyBehaviorHint' => 'Shift+Delete always deletes permanently. This setting doesn\'t yet change what the bare Delete key does — it currently always moves items to Trash.',
 			'preferences.general.keyboardScheme' => 'Keyboard & mouse selection scheme',
@@ -5252,10 +5260,10 @@ extension on Translations {
 			'help.menuLabel' => 'In-app tutorial',
 			'help.popOut' => 'Open in separate window',
 			'help.popOutUnavailable' => 'Could not open the tutorial in a separate window',
-			'help.groups.gettingStarted.title' => 'Getting Started',
-			'help.groups.gettingStarted.welcome.title' => 'Welcome to Waydir',
 			_ => null,
 		} ?? switch (path) {
+			'help.groups.gettingStarted.title' => 'Getting Started',
+			'help.groups.gettingStarted.welcome.title' => 'Welcome to Waydir',
 			'help.groups.gettingStarted.welcome.body' => 'Waydir is a fast, keyboard-driven file manager. This guide walks through everything from basic navigation to remote servers, the terminal and customization.\n\n- Use the tree on the left to jump between topics.\n- Most actions have a keyboard shortcut, shown inline as `Ctrl+C`.\n- Every shortcut can be rebound in **Preferences -> Keyboard**.\n\nPick a topic to get started, or read straight through from the top.',
 			'help.groups.gettingStarted.interface.title' => 'The Interface',
 			'help.groups.gettingStarted.interface.body' => 'The window is built from a few simple parts.\n\n- **Sidebar** - bookmarks, drives and remote locations. Toggle it with `Ctrl+B`.\n- **Tab strip** - one tab per open folder.\n- **Breadcrumb bar** - the current path; click any segment to jump there.\n- **File list** - the main view, in list, tree or grid mode.\n- **Status bar** - item counts, selection size and operation progress.',
@@ -5766,10 +5774,10 @@ extension on Translations {
 			'dialog.confirmDeleteSingle' => ({required Object name}) => 'Delete "${name}"? This cannot be undone.',
 			'dialog.confirmDeleteMultiple' => ({required Object count}) => 'Delete ${count} items? This cannot be undone.',
 			'dialog.confirmTrashTitle' => 'Move to Trash?',
-			'dialog.confirmTrashSingle' => ({required Object name}) => 'Move "${name}" to Trash?',
-			'dialog.confirmTrashMultiple' => ({required Object count}) => 'Move ${count} items to Trash?',
 			_ => null,
 		} ?? switch (path) {
+			'dialog.confirmTrashSingle' => ({required Object name}) => 'Move "${name}" to Trash?',
+			'dialog.confirmTrashMultiple' => ({required Object count}) => 'Move ${count} items to Trash?',
 			'dialog.marksExcludeCursor' => ({required Object count, required Object name}) => 'This acts on ${count} marked items, not "${name}" under the cursor:',
 			'dialog.andMore' => ({required Object count}) => '…and ${count} more',
 			'dialog.copy' => 'Copy',
