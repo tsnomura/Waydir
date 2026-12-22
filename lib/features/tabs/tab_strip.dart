@@ -114,7 +114,7 @@ class _TabStripState extends State<TabStrip> {
     showContextMenu(
       context: context,
       position: position,
-      items: buildTabListMenuItems(widget.tabsStore),
+      itemsBuilder: () => buildTabListMenuItems(widget.tabsStore),
       onSelect: (action) => handleSelectTabAction(widget.tabsStore, action),
     );
   }

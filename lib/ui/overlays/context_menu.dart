@@ -29,6 +29,10 @@ class ContextMenuItem {
 
   /// Optional widget shown instead of [icon]; used for tag colour dots.
   final Widget? leading;
+  final IconData? trailingIcon;
+  final String? trailingTooltip;
+  final VoidCallback? onTrailingTap;
+  final bool dismissOnTrailingTap;
 
   const ContextMenuItem({
     required this.icon,
@@ -42,6 +46,10 @@ class ContextMenuItem {
     this.children,
     this.iconPath,
     this.leading,
+    this.trailingIcon,
+    this.trailingTooltip,
+    this.onTrailingTap,
+    this.dismissOnTrailingTap = false,
   });
 
   static const divider = ContextMenuItem._divider();
@@ -57,7 +65,11 @@ class ContextMenuItem {
       enabled = true,
       children = null,
       iconPath = null,
-      leading = null;
+      leading = null,
+      trailingIcon = null,
+      trailingTooltip = null,
+      onTrailingTap = null,
+      dismissOnTrailingTap = false;
 
   bool get isDivider => action == '__divider__';
   bool get hasChildren => children != null && children!.isNotEmpty;
@@ -133,11 +145,13 @@ void dismissAllContextMenus() {
 void showContextMenu({
   required BuildContext context,
   required Offset position,
-  required List<ContextMenuItem> items,
+  List<ContextMenuItem>? items,
+  List<ContextMenuItem> Function()? itemsBuilder,
   required void Function(String action) onSelect,
   bool keyboard = false,
   VoidCallback? onClosed,
 }) {
+  assert(items != null || itemsBuilder != null);
   final overlay = Overlay.of(context);
   final session = _MenuSession();
   final entries = session.layers;
@@ -192,6 +206,7 @@ void showContextMenu({
     int depth,
     Offset pos,
     List<ContextMenuItem> menuItems, {
+    List<ContextMenuItem> Function()? builder,
     OverlayEntry? owner,
     FocusNode? parentFocus,
     bool fromKeyboard = false,
@@ -204,47 +219,56 @@ void showContextMenu({
     dismissFromNow(depth);
     final bodyKey = GlobalKey();
     late OverlayEntry entry;
+
+    Widget buildBody(List<ContextMenuItem> currentItems) {
+      return _ContextMenuBody(
+        key: bodyKey,
+        items: currentItems,
+        keyboard: keyboard,
+        highlightFirst: depth == 0 || fromKeyboard,
+        onDismiss: dismissAll,
+        onKeyboardBack: depth == 0
+            ? dismissAll
+            : () {
+                if (entries.length < depth) return;
+                dismissFromNow(depth);
+                parentFocus?.requestFocus();
+              },
+        onEnterMenu: depth == 0 ? () {} : cancelPendingDismiss,
+        onExitMenu: () => dismissFromSoon(depth == 0 ? 1 : depth),
+        onCloseSubmenus: () => dismissFromNow(depth + 1),
+        onScheduleCloseSubmenus: () => dismissFromSoon(depth + 1),
+        onSelect: (action) {
+          if (currentItems.isEmpty) return;
+          final item = currentItems.firstWhere(
+            (i) => !i.isDivider && i.action == action,
+            orElse: () => currentItems.first,
+          );
+          if (item.hasChildren) return;
+          onSelect(action);
+          if (!item.isToggle) dismissAll();
+        },
+        onOpenSubmenu: (item, rect, {fromFocus, fromKeyboard = false}) =>
+            openMenu(
+              depth + 1,
+              Offset(rect.right - 4, rect.top),
+              item.children!,
+              owner: entry,
+              parentFocus: fromFocus,
+              fromKeyboard: fromKeyboard,
+            ),
+      );
+    }
+
     entry = OverlayEntry(
       builder: (_) => PopupOverlay(
         position: pos,
         width: 180,
         autoDismiss: depth == 0,
         onDismiss: dismissAll,
-        builder: (_) => _ContextMenuBody(
-          key: bodyKey,
-          items: menuItems,
-          keyboard: keyboard,
-          highlightFirst: depth == 0 || fromKeyboard,
-          onKeyboardBack: depth == 0
-              ? dismissAll
-              : () {
-                  if (entries.length < depth) return;
-                  dismissFromNow(depth);
-                  parentFocus?.requestFocus();
-                },
-          onEnterMenu: depth == 0 ? () {} : cancelPendingDismiss,
-          onExitMenu: () => dismissFromSoon(depth == 0 ? 1 : depth),
-          onCloseSubmenus: () => dismissFromNow(depth + 1),
-          onScheduleCloseSubmenus: () => dismissFromSoon(depth + 1),
-          onSelect: (action) {
-            final item = menuItems.firstWhere(
-              (i) => !i.isDivider && i.action == action,
-              orElse: () => menuItems.first,
-            );
-            if (item.hasChildren) return;
-            onSelect(action);
-            if (!item.isToggle) dismissAll();
-          },
-          onOpenSubmenu: (item, rect, {fromFocus, fromKeyboard = false}) =>
-              openMenu(
-                depth + 1,
-                Offset(rect.right - 4, rect.top),
-                item.children!,
-                owner: entry,
-                parentFocus: fromFocus,
-                fromKeyboard: fromKeyboard,
-              ),
-        ),
+        builder: (_) => builder != null
+            ? SignalBuilder(builder: (_) => buildBody(builder()))
+            : buildBody(menuItems),
       ),
     );
     entries.add(_MenuLayer(entry, bodyKey));
@@ -253,7 +277,7 @@ void showContextMenu({
 
   _sessions.add(session);
   _installGlobalHandlersIfNeeded();
-  openMenu(0, position, items);
+  openMenu(0, position, items ?? const [], builder: itemsBuilder);
   WidgetsBinding.instance.addPostFrameCallback((_) => session.armed = true);
 }
 
@@ -269,6 +293,7 @@ class _ContextMenuBody extends StatefulWidget {
   final List<ContextMenuItem> items;
   final bool keyboard;
   final bool highlightFirst;
+  final VoidCallback onDismiss;
   final VoidCallback onKeyboardBack;
   final VoidCallback onEnterMenu;
   final VoidCallback onExitMenu;
@@ -282,6 +307,7 @@ class _ContextMenuBody extends StatefulWidget {
     required this.items,
     required this.keyboard,
     required this.highlightFirst,
+    required this.onDismiss,
     required this.onKeyboardBack,
     required this.onEnterMenu,
     required this.onExitMenu,
@@ -297,7 +323,9 @@ class _ContextMenuBody extends StatefulWidget {
 
 class _ContextMenuBodyState extends State<_ContextMenuBody> {
   final _focus = FocusNode(debugLabel: 'context-menu');
-  late final _keys = [for (final _ in widget.items) GlobalKey()];
+  late final List<GlobalKey> _keys = [
+    for (final _ in widget.items) GlobalKey(),
+  ];
   int _highlight = -1;
 
   @override
@@ -308,6 +336,25 @@ class _ContextMenuBodyState extends State<_ContextMenuBody> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant _ContextMenuBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_keys.length < widget.items.length) {
+      _keys.addAll([
+        for (var i = _keys.length; i < widget.items.length; i++) GlobalKey(),
+      ]);
+    } else if (_keys.length > widget.items.length) {
+      _keys.removeRange(widget.items.length, _keys.length);
+    }
+    if (_highlight >= widget.items.length ||
+        (_highlight >= 0 && !_selectable(_highlight))) {
+      _highlight = -1;
+      if (widget.keyboard && widget.items.isNotEmpty) {
+        _highlight = _step(-1, 1);
+      }
+    }
   }
 
   @override
@@ -432,6 +479,7 @@ class _ContextMenuBodyState extends State<_ContextMenuBody> {
                         ? () => setState(() => _highlight = e.key)
                         : null,
                     onTap: () => widget.onSelect(e.value.action),
+                    onDismiss: widget.onDismiss,
                     onOpenSubmenu: (item, rect) => widget.onOpenSubmenu(
                       item,
                       rect,
@@ -455,6 +503,7 @@ class _ContextMenuItemTile extends StatefulWidget {
   final bool highlighted;
   final VoidCallback? onHovered;
   final VoidCallback onTap;
+  final VoidCallback onDismiss;
   final VoidCallback onCloseSubmenus;
   final VoidCallback onScheduleCloseSubmenus;
   final void Function(ContextMenuItem item, Rect tileRect) onOpenSubmenu;
@@ -465,6 +514,7 @@ class _ContextMenuItemTile extends StatefulWidget {
     this.highlighted = false,
     this.onHovered,
     required this.onTap,
+    required this.onDismiss,
     required this.onCloseSubmenus,
     required this.onScheduleCloseSubmenus,
     required this.onOpenSubmenu,
@@ -588,11 +638,71 @@ class _ContextMenuItemTileState extends State<_ContextMenuItemTile> {
                 const SizedBox(width: 8),
                 Icon(WaydirIconsRegular.caretRight, size: 12, color: fg),
               ],
+              if (item.trailingIcon != null && item.onTrailingTap != null) ...[
+                const SizedBox(width: 8),
+                _TrailingIconButton(
+                  icon: item.trailingIcon!,
+                  tooltip: item.trailingTooltip,
+                  onTap: () {
+                    item.onTrailingTap!();
+                    if (item.dismissOnTrailingTap) widget.onDismiss();
+                  },
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+class _TrailingIconButton extends StatefulWidget {
+  final IconData icon;
+  final String? tooltip;
+  final VoidCallback onTap;
+
+  const _TrailingIconButton({
+    required this.icon,
+    this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  State<_TrailingIconButton> createState() => _TrailingIconButtonState();
+}
+
+class _TrailingIconButtonState extends State<_TrailingIconButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Container(
+          width: 20,
+          height: 20,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _hovered ? AppColors.bgDivider : Colors.transparent,
+            borderRadius: BorderRadius.zero,
+          ),
+          child: Icon(
+            widget.icon,
+            size: 11,
+            color: _hovered ? AppColors.fg : AppColors.fgMuted,
+          ),
+        ),
+      ),
+    );
+    if (widget.tooltip == null) return button;
+
+    return Tooltip(message: widget.tooltip!, child: button);
   }
 }
 
