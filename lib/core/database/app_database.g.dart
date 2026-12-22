@@ -845,6 +845,20 @@ class $AppSettingsTable extends AppSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _sidebarOpenInNewTabMeta =
+      const VerificationMeta('sidebarOpenInNewTab');
+  @override
+  late final GeneratedColumn<bool> sidebarOpenInNewTab = GeneratedColumn<bool>(
+    'sidebar_open_in_new_tab',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sidebar_open_in_new_tab" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _windowWidthMeta = const VerificationMeta(
     'windowWidth',
   );
@@ -972,6 +986,7 @@ class $AppSettingsTable extends AppSettings
     quickLookShowStatistics,
     quickLookMuteAudio,
     dragMovesByDefault,
+    sidebarOpenInNewTab,
     windowWidth,
     windowHeight,
     windowMaximized,
@@ -1518,6 +1533,15 @@ class $AppSettingsTable extends AppSettings
         ),
       );
     }
+    if (data.containsKey('sidebar_open_in_new_tab')) {
+      context.handle(
+        _sidebarOpenInNewTabMeta,
+        sidebarOpenInNewTab.isAcceptableOrUnknown(
+          data['sidebar_open_in_new_tab']!,
+          _sidebarOpenInNewTabMeta,
+        ),
+      );
+    }
     if (data.containsKey('window_width')) {
       context.handle(
         _windowWidthMeta,
@@ -1820,6 +1844,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.bool,
         data['${effectivePrefix}drag_moves_by_default'],
       )!,
+      sidebarOpenInNewTab: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sidebar_open_in_new_tab'],
+      )!,
       windowWidth: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}window_width'],
@@ -1912,6 +1940,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final bool quickLookShowStatistics;
   final bool quickLookMuteAudio;
   final bool dragMovesByDefault;
+  final bool sidebarOpenInNewTab;
   final double windowWidth;
   final double windowHeight;
   final bool windowMaximized;
@@ -1980,6 +2009,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     required this.quickLookShowStatistics,
     required this.quickLookMuteAudio,
     required this.dragMovesByDefault,
+    required this.sidebarOpenInNewTab,
     required this.windowWidth,
     required this.windowHeight,
     required this.windowMaximized,
@@ -2057,6 +2087,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['quick_look_show_statistics'] = Variable<bool>(quickLookShowStatistics);
     map['quick_look_mute_audio'] = Variable<bool>(quickLookMuteAudio);
     map['drag_moves_by_default'] = Variable<bool>(dragMovesByDefault);
+    map['sidebar_open_in_new_tab'] = Variable<bool>(sidebarOpenInNewTab);
     map['window_width'] = Variable<double>(windowWidth);
     map['window_height'] = Variable<double>(windowHeight);
     map['window_maximized'] = Variable<bool>(windowMaximized);
@@ -2129,6 +2160,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       quickLookShowStatistics: Value(quickLookShowStatistics),
       quickLookMuteAudio: Value(quickLookMuteAudio),
       dragMovesByDefault: Value(dragMovesByDefault),
+      sidebarOpenInNewTab: Value(sidebarOpenInNewTab),
       windowWidth: Value(windowWidth),
       windowHeight: Value(windowHeight),
       windowMaximized: Value(windowMaximized),
@@ -2239,6 +2271,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       ),
       quickLookMuteAudio: serializer.fromJson<bool>(json['quickLookMuteAudio']),
       dragMovesByDefault: serializer.fromJson<bool>(json['dragMovesByDefault']),
+      sidebarOpenInNewTab: serializer.fromJson<bool>(
+        json['sidebarOpenInNewTab'],
+      ),
       windowWidth: serializer.fromJson<double>(json['windowWidth']),
       windowHeight: serializer.fromJson<double>(json['windowHeight']),
       windowMaximized: serializer.fromJson<bool>(json['windowMaximized']),
@@ -2324,6 +2359,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       ),
       'quickLookMuteAudio': serializer.toJson<bool>(quickLookMuteAudio),
       'dragMovesByDefault': serializer.toJson<bool>(dragMovesByDefault),
+      'sidebarOpenInNewTab': serializer.toJson<bool>(sidebarOpenInNewTab),
       'windowWidth': serializer.toJson<double>(windowWidth),
       'windowHeight': serializer.toJson<double>(windowHeight),
       'windowMaximized': serializer.toJson<bool>(windowMaximized),
@@ -2397,6 +2433,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     bool? quickLookShowStatistics,
     bool? quickLookMuteAudio,
     bool? dragMovesByDefault,
+    bool? sidebarOpenInNewTab,
     double? windowWidth,
     double? windowHeight,
     bool? windowMaximized,
@@ -2471,6 +2508,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
         quickLookShowStatistics ?? this.quickLookShowStatistics,
     quickLookMuteAudio: quickLookMuteAudio ?? this.quickLookMuteAudio,
     dragMovesByDefault: dragMovesByDefault ?? this.dragMovesByDefault,
+    sidebarOpenInNewTab: sidebarOpenInNewTab ?? this.sidebarOpenInNewTab,
     windowWidth: windowWidth ?? this.windowWidth,
     windowHeight: windowHeight ?? this.windowHeight,
     windowMaximized: windowMaximized ?? this.windowMaximized,
@@ -2656,6 +2694,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       dragMovesByDefault: data.dragMovesByDefault.present
           ? data.dragMovesByDefault.value
           : this.dragMovesByDefault,
+      sidebarOpenInNewTab: data.sidebarOpenInNewTab.present
+          ? data.sidebarOpenInNewTab.value
+          : this.sidebarOpenInNewTab,
       windowWidth: data.windowWidth.present
           ? data.windowWidth.value
           : this.windowWidth,
@@ -2741,6 +2782,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('quickLookShowStatistics: $quickLookShowStatistics, ')
           ..write('quickLookMuteAudio: $quickLookMuteAudio, ')
           ..write('dragMovesByDefault: $dragMovesByDefault, ')
+          ..write('sidebarOpenInNewTab: $sidebarOpenInNewTab, ')
           ..write('windowWidth: $windowWidth, ')
           ..write('windowHeight: $windowHeight, ')
           ..write('windowMaximized: $windowMaximized, ')
@@ -2814,6 +2856,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     quickLookShowStatistics,
     quickLookMuteAudio,
     dragMovesByDefault,
+    sidebarOpenInNewTab,
     windowWidth,
     windowHeight,
     windowMaximized,
@@ -2887,6 +2930,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.quickLookShowStatistics == this.quickLookShowStatistics &&
           other.quickLookMuteAudio == this.quickLookMuteAudio &&
           other.dragMovesByDefault == this.dragMovesByDefault &&
+          other.sidebarOpenInNewTab == this.sidebarOpenInNewTab &&
           other.windowWidth == this.windowWidth &&
           other.windowHeight == this.windowHeight &&
           other.windowMaximized == this.windowMaximized &&
@@ -2957,6 +3001,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<bool> quickLookShowStatistics;
   final Value<bool> quickLookMuteAudio;
   final Value<bool> dragMovesByDefault;
+  final Value<bool> sidebarOpenInNewTab;
   final Value<double> windowWidth;
   final Value<double> windowHeight;
   final Value<bool> windowMaximized;
@@ -3025,6 +3070,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.quickLookShowStatistics = const Value.absent(),
     this.quickLookMuteAudio = const Value.absent(),
     this.dragMovesByDefault = const Value.absent(),
+    this.sidebarOpenInNewTab = const Value.absent(),
     this.windowWidth = const Value.absent(),
     this.windowHeight = const Value.absent(),
     this.windowMaximized = const Value.absent(),
@@ -3094,6 +3140,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.quickLookShowStatistics = const Value.absent(),
     this.quickLookMuteAudio = const Value.absent(),
     this.dragMovesByDefault = const Value.absent(),
+    this.sidebarOpenInNewTab = const Value.absent(),
     this.windowWidth = const Value.absent(),
     this.windowHeight = const Value.absent(),
     this.windowMaximized = const Value.absent(),
@@ -3163,6 +3210,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<bool>? quickLookShowStatistics,
     Expression<bool>? quickLookMuteAudio,
     Expression<bool>? dragMovesByDefault,
+    Expression<bool>? sidebarOpenInNewTab,
     Expression<double>? windowWidth,
     Expression<double>? windowHeight,
     Expression<bool>? windowMaximized,
@@ -3253,6 +3301,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
         'quick_look_mute_audio': quickLookMuteAudio,
       if (dragMovesByDefault != null)
         'drag_moves_by_default': dragMovesByDefault,
+      if (sidebarOpenInNewTab != null)
+        'sidebar_open_in_new_tab': sidebarOpenInNewTab,
       if (windowWidth != null) 'window_width': windowWidth,
       if (windowHeight != null) 'window_height': windowHeight,
       if (windowMaximized != null) 'window_maximized': windowMaximized,
@@ -3325,6 +3375,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<bool>? quickLookShowStatistics,
     Value<bool>? quickLookMuteAudio,
     Value<bool>? dragMovesByDefault,
+    Value<bool>? sidebarOpenInNewTab,
     Value<double>? windowWidth,
     Value<double>? windowHeight,
     Value<bool>? windowMaximized,
@@ -3404,6 +3455,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           quickLookShowStatistics ?? this.quickLookShowStatistics,
       quickLookMuteAudio: quickLookMuteAudio ?? this.quickLookMuteAudio,
       dragMovesByDefault: dragMovesByDefault ?? this.dragMovesByDefault,
+      sidebarOpenInNewTab: sidebarOpenInNewTab ?? this.sidebarOpenInNewTab,
       windowWidth: windowWidth ?? this.windowWidth,
       windowHeight: windowHeight ?? this.windowHeight,
       windowMaximized: windowMaximized ?? this.windowMaximized,
@@ -3628,6 +3680,11 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (dragMovesByDefault.present) {
       map['drag_moves_by_default'] = Variable<bool>(dragMovesByDefault.value);
     }
+    if (sidebarOpenInNewTab.present) {
+      map['sidebar_open_in_new_tab'] = Variable<bool>(
+        sidebarOpenInNewTab.value,
+      );
+    }
     if (windowWidth.present) {
       map['window_width'] = Variable<double>(windowWidth.value);
     }
@@ -3715,6 +3772,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('quickLookShowStatistics: $quickLookShowStatistics, ')
           ..write('quickLookMuteAudio: $quickLookMuteAudio, ')
           ..write('dragMovesByDefault: $dragMovesByDefault, ')
+          ..write('sidebarOpenInNewTab: $sidebarOpenInNewTab, ')
           ..write('windowWidth: $windowWidth, ')
           ..write('windowHeight: $windowHeight, ')
           ..write('windowMaximized: $windowMaximized, ')
@@ -7987,6 +8045,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<bool> quickLookShowStatistics,
       Value<bool> quickLookMuteAudio,
       Value<bool> dragMovesByDefault,
+      Value<bool> sidebarOpenInNewTab,
       Value<double> windowWidth,
       Value<double> windowHeight,
       Value<bool> windowMaximized,
@@ -8057,6 +8116,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<bool> quickLookShowStatistics,
       Value<bool> quickLookMuteAudio,
       Value<bool> dragMovesByDefault,
+      Value<bool> sidebarOpenInNewTab,
       Value<double> windowWidth,
       Value<double> windowHeight,
       Value<bool> windowMaximized,
@@ -8380,6 +8440,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<bool> get dragMovesByDefault => $composableBuilder(
     column: $table.dragMovesByDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get sidebarOpenInNewTab => $composableBuilder(
+    column: $table.sidebarOpenInNewTab,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8728,6 +8793,11 @@ class $$AppSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get sidebarOpenInNewTab => $composableBuilder(
+    column: $table.sidebarOpenInNewTab,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get windowWidth => $composableBuilder(
     column: $table.windowWidth,
     builder: (column) => ColumnOrderings(column),
@@ -9063,6 +9133,11 @@ class $$AppSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get sidebarOpenInNewTab => $composableBuilder(
+    column: $table.sidebarOpenInNewTab,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<double> get windowWidth => $composableBuilder(
     column: $table.windowWidth,
     builder: (column) => column,
@@ -9182,6 +9257,7 @@ class $$AppSettingsTableTableManager
                 Value<bool> quickLookShowStatistics = const Value.absent(),
                 Value<bool> quickLookMuteAudio = const Value.absent(),
                 Value<bool> dragMovesByDefault = const Value.absent(),
+                Value<bool> sidebarOpenInNewTab = const Value.absent(),
                 Value<double> windowWidth = const Value.absent(),
                 Value<double> windowHeight = const Value.absent(),
                 Value<bool> windowMaximized = const Value.absent(),
@@ -9250,6 +9326,7 @@ class $$AppSettingsTableTableManager
                 quickLookShowStatistics: quickLookShowStatistics,
                 quickLookMuteAudio: quickLookMuteAudio,
                 dragMovesByDefault: dragMovesByDefault,
+                sidebarOpenInNewTab: sidebarOpenInNewTab,
                 windowWidth: windowWidth,
                 windowHeight: windowHeight,
                 windowMaximized: windowMaximized,
@@ -9320,6 +9397,7 @@ class $$AppSettingsTableTableManager
                 Value<bool> quickLookShowStatistics = const Value.absent(),
                 Value<bool> quickLookMuteAudio = const Value.absent(),
                 Value<bool> dragMovesByDefault = const Value.absent(),
+                Value<bool> sidebarOpenInNewTab = const Value.absent(),
                 Value<double> windowWidth = const Value.absent(),
                 Value<double> windowHeight = const Value.absent(),
                 Value<bool> windowMaximized = const Value.absent(),
@@ -9388,6 +9466,7 @@ class $$AppSettingsTableTableManager
                 quickLookShowStatistics: quickLookShowStatistics,
                 quickLookMuteAudio: quickLookMuteAudio,
                 dragMovesByDefault: dragMovesByDefault,
+                sidebarOpenInNewTab: sidebarOpenInNewTab,
                 windowWidth: windowWidth,
                 windowHeight: windowHeight,
                 windowMaximized: windowMaximized,

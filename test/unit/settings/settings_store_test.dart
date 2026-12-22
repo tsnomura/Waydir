@@ -191,5 +191,9 @@ void main() {
     test('reduceMotion defaults to system', () {
       expect(store.reduceMotion.value, 'system');
     });
+
+    test('sidebarOpenInNewTab defaults to true', () {
+      expect(store.sidebarOpenInNewTab.value, isTrue);
+    });
   });
 }

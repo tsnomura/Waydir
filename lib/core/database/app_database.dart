@@ -110,6 +110,8 @@ class AppSettings extends Table {
       boolean().withDefault(const Constant(false))();
   BoolColumn get dragMovesByDefault =>
       boolean().withDefault(const Constant(false))();
+  BoolColumn get sidebarOpenInNewTab =>
+      boolean().withDefault(const Constant(true))();
   RealColumn get windowWidth => real().withDefault(const Constant(1100.0))();
   RealColumn get windowHeight => real().withDefault(const Constant(700.0))();
   BoolColumn get windowMaximized =>
@@ -276,7 +278,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 51;
+  int get schemaVersion => 52;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -498,6 +500,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 51) {
         await addSettingColumn(appSettings.quickLookMuteAudio);
+      }
+      if (from < 52) {
+        await addSettingColumn(appSettings.sidebarOpenInNewTab);
       }
     },
   );

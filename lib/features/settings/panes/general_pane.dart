@@ -56,6 +56,7 @@ class _GeneralPaneState extends State<GeneralPane> {
     final rememberFolderState = registry.byId('general.rememberFolderState');
     final rememberFolderSort = registry.byId('general.rememberFolderSort');
     final typeAheadBuffer = registry.byId('general.typeAheadBuffer');
+    final sidebarOpenInNewTab = registry.byId('general.sidebarOpenInNewTab');
     final deleteKeyBehavior = registry.byId('general.deleteKeyBehavior');
     final dragMovesByDefault = registry.byId('general.dragMovesByDefault');
     final keyboardScheme = registry.byId('general.keyboardScheme');
@@ -83,6 +84,7 @@ class _GeneralPaneState extends State<GeneralPane> {
             row(rememberFolderState),
             row(rememberFolderSort),
             row(typeAheadBuffer),
+            row(sidebarOpenInNewTab),
           ],
         ),
         SettingsSection(

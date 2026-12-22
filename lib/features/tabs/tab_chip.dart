@@ -88,6 +88,7 @@ const selectTabActionPrefix = 'select_tab:';
 List<ContextMenuItem> buildTabListMenuItems(TabsStore tabsStore) {
   final tabs = tabsStore.tabs.value;
   final activeIdx = tabsStore.activeIndex.value;
+  final canClose = tabs.length > 1;
   final titleCounts = <String, int>{};
   for (final tab in tabs) {
     final title = tab.title.value;
@@ -113,6 +114,9 @@ List<ContextMenuItem> buildTabListMenuItems(TabsStore tabsStore) {
           label: title,
           action: '$selectTabActionPrefix${tab.id}',
           shortcut: hint,
+          trailingIcon: canClose ? WaydirIconsRegular.x : null,
+          trailingTooltip: canClose ? t.keybindings.closeTab : null,
+          onTrailingTap: canClose ? () => tabsStore.closeTab(tab.id) : null,
         );
       }(),
   ];
@@ -131,37 +135,47 @@ class _TabChipState extends State<TabChip> {
   bool _hovered = false;
 
   void _showContextMenu(Offset position) {
-    final canMove = widget.tabsStore.tabs.value.length > 1;
-    final store = widget.tab.store;
-    final onSftp = PlatformPaths.isSftpUri(store.currentPath.value);
     showContextMenu(
       context: context,
       position: position,
-      items: [
-        ContextMenuItem(
-          icon: WaydirIconsRegular.arrowsLeftRight,
-          label: t.menu.moveTabToOtherPane,
-          action: 'move_to_other_pane',
-          enabled: canMove && widget.onMoveToOtherPane != null,
-        ),
-        if (onSftp)
+      itemsBuilder: () {
+        final tabs = widget.tabsStore.tabs.value;
+        final tabExists = tabs.any((t) => t.id == widget.tab.id);
+        if (!tabExists) return buildTabListMenuItems(widget.tabsStore);
+        final canMove = tabs.length > 1;
+        final store = widget.tab.store;
+        final onSftp = PlatformPaths.isSftpUri(store.currentPath.value);
+
+        return [
           ContextMenuItem(
-            icon: WaydirIconsRegular.image,
-            label: t.menu.remoteThumbnails,
-            action: 'toggle_remote_thumbnails',
-            isToggle: true,
-            toggleSignal: store.remoteThumbnails,
+            icon: WaydirIconsRegular.arrowsLeftRight,
+            label: t.menu.moveTabToOtherPane,
+            action: 'move_to_other_pane',
+            enabled: canMove && widget.onMoveToOtherPane != null,
           ),
-        ContextMenuItem.divider,
-        ...buildTabListMenuItems(widget.tabsStore),
-      ],
+          if (onSftp)
+            ContextMenuItem(
+              icon: WaydirIconsRegular.image,
+              label: t.menu.remoteThumbnails,
+              action: 'toggle_remote_thumbnails',
+              isToggle: true,
+              toggleSignal: store.remoteThumbnails,
+            ),
+          ContextMenuItem.divider,
+          ...buildTabListMenuItems(widget.tabsStore),
+        ];
+      },
       onSelect: (action) {
         if (handleSelectTabAction(widget.tabsStore, action)) return;
+        final tabExists = widget.tabsStore.tabs.value.any(
+          (t) => t.id == widget.tab.id,
+        );
+        if (!tabExists) return;
         switch (action) {
           case 'move_to_other_pane':
             widget.onMoveToOtherPane?.call(widget.tab.id);
           case 'toggle_remote_thumbnails':
-            store.toggleRemoteThumbnails();
+            widget.tab.store.toggleRemoteThumbnails();
         }
       },
     );

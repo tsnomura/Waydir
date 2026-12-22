@@ -52,8 +52,30 @@ void main() {
         expect(items[0].shortcut, 'alpha');
         expect(items[1].shortcut, 'beta');
         expect(items[2].shortcut, isNull);
+        for (final item in items) {
+          expect(item.trailingIcon, WaydirIconsRegular.x);
+          expect(item.onTrailingTap, isNotNull);
+        }
       },
     );
+
+    test('omits trailing close button when only one tab remains', () {
+      final singleOps = OperationStore();
+      final singleTabs = TabsStore.fromPaths(
+        operationStore: singleOps,
+        paths: const ['/only/folder'],
+      );
+      addTearDown(() {
+        singleTabs.dispose();
+        singleOps.dispose();
+      });
+
+      final items = buildTabListMenuItems(singleTabs);
+
+      expect(items.length, 1);
+      expect(items.single.trailingIcon, isNull);
+      expect(items.single.onTrailingTap, isNull);
+    });
   });
 
   group('handleSelectTabAction', () {
@@ -210,5 +232,99 @@ void main() {
     await tester.tap(find.text('beta'));
     await tester.pumpAndSettle();
     expect(tabs.activeIndex.value, 1);
+  });
+
+  testWidgets(
+    'tab menu close buttons close tabs without dismissing and hide at one tab',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: AppTheme.build(),
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: TabStrip(tabsStore: tabs),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(
+        tester.getCenter(find.text('unique')),
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+
+      final closeButtons = find.byTooltip(t.keybindings.closeTab);
+      expect(closeButtons, findsNWidgets(3));
+
+      await tester.tap(closeButtons.first);
+      await tester.pumpAndSettle();
+
+      expect(tabs.tabs.value.length, 2);
+      expect(find.text('alpha'), findsNothing);
+      expect(find.text('beta'), findsNothing);
+      expect(find.byTooltip(t.keybindings.closeTab), findsNWidgets(2));
+
+      await tester.tap(find.byTooltip(t.keybindings.closeTab).last);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tabs.tabs.value.length, 1);
+      expect(find.byTooltip(t.keybindings.closeTab), findsNothing);
+      expect(find.text(t.menu.moveTabToOtherPane), findsNothing);
+      expect(find.text('docs'), findsWidgets);
+
+      await tester.tap(find.text('docs').last);
+      await tester.pumpAndSettle();
+      expect(tabs.activeIndex.value, 0);
+    },
+  );
+
+  testWidgets('empty tab strip menu close buttons close tabs', (tester) async {
+    tester.view.physicalSize = const Size(800, 400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          theme: AppTheme.build(),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: TabStrip(tabsStore: tabs),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(const Offset(700, 15), buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+
+    final closeButtons = find.byTooltip(t.keybindings.closeTab);
+    expect(closeButtons, findsNWidgets(3));
+
+    await tester.tap(closeButtons.at(1));
+    await tester.pumpAndSettle();
+
+    expect(tabs.tabs.value.length, 2);
+    expect(find.text('beta'), findsNothing);
+    expect(find.byTooltip(t.keybindings.closeTab), findsNWidgets(2));
   });
 }

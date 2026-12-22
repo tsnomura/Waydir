@@ -24,6 +24,7 @@ import '../../ui/overlays/context_menu.dart';
 import '../../core/models/file_entry.dart';
 import '../../core/platform/platform_paths.dart';
 import '../../core/platform/trash_location.dart';
+import '../../core/settings/settings_store.dart';
 import '../quick_look/quick_look.dart';
 import '../../i18n/strings.g.dart';
 import '../../ui/dialogs/connect_to_server_dialog.dart';
@@ -409,7 +410,7 @@ class _SidebarState extends State<Sidebar> {
       onSelect: (action) {
         switch (action) {
           case 'open':
-            unawaited(_onDriveTap(drive, path));
+            unawaited(_onDriveTap(drive, path, openInNewTab: false));
           case 'open_in_new_tab':
             widget.onOpenInNewTab?.call(path);
           case 'copy_path':
@@ -514,8 +515,23 @@ class _SidebarState extends State<Sidebar> {
             operationStore: widget.operationStore,
             collapsed: widget.collapsed,
             onConnect: () async {
+              final ctrl = HardwareKeyboard.instance.isControlPressed;
+              final shift = HardwareKeyboard.instance.isShiftPressed;
               final uri = await openConnectToServer(context);
-              if (uri != null) widget.store.navigateTo(uri);
+              if (uri == null) return;
+              if (shift && widget.onOpenOtherPaneNewTab != null) {
+                widget.onOpenOtherPaneNewTab!(uri);
+
+                return;
+              }
+              final openInNewTab = ctrl
+                  ? !SettingsStore.instance.sidebarOpenInNewTab.value
+                  : SettingsStore.instance.sidebarOpenInNewTab.value;
+              if (openInNewTab && widget.onOpenInNewTab != null) {
+                widget.onOpenInNewTab!(uri);
+              } else {
+                widget.store.navigateTo(uri);
+              }
             },
           ),
         ],
@@ -569,7 +585,9 @@ class _SidebarState extends State<Sidebar> {
 
       return;
     }
-    if (opensInTabs && ctrl && entry.onMiddleTap != null) {
+    final defaultNewTab = SettingsStore.instance.sidebarOpenInNewTab.value;
+    final openInNewTab = ctrl ? !defaultNewTab : defaultNewTab;
+    if (opensInTabs && openInNewTab && entry.onMiddleTap != null) {
       entry.onMiddleTap!();
 
       return;
@@ -581,6 +599,8 @@ class _SidebarState extends State<Sidebar> {
     final store = SidebarStore.instance;
     final editing = !widget.collapsed && store.editing.value;
     final collapsed = widget.collapsed;
+    final openInNewTabByDefault =
+        SettingsStore.instance.sidebarOpenInNewTab.value;
 
     final currentPath = widget.store.currentPath.value;
     final currentDrives = driveStore.drives.value;
@@ -658,7 +678,11 @@ class _SidebarState extends State<Sidebar> {
         controller: _scrollController,
         child: editing
             ? _buildEditList(ordered)
-            : _buildNormalList(ordered, collapsed),
+            : _buildNormalList(
+                ordered,
+                collapsed,
+                openInNewTabByDefault: openInNewTabByDefault,
+              ),
       ),
     );
   }
@@ -671,7 +695,11 @@ class _SidebarState extends State<Sidebar> {
   bool _sectionAlwaysShown(String id) =>
       id != sidebarSectionNetwork && id != sidebarSectionContainers;
 
-  Widget _buildNormalList(List<SidebarSection> sections, bool collapsed) {
+  Widget _buildNormalList(
+    List<SidebarSection> sections,
+    bool collapsed, {
+    required bool openInNewTabByDefault,
+  }) {
     final store = SidebarStore.instance;
     final children = <Widget>[];
     final flat = <SidebarEntry>[];
@@ -708,7 +736,14 @@ class _SidebarState extends State<Sidebar> {
 
       for (final entry in visible) {
         flat.add(entry);
-        children.add(_rowFor(entry, collapsed, flat.length - 1));
+        children.add(
+          _rowFor(
+            entry,
+            collapsed,
+            flat.length - 1,
+            openInNewTabByDefault: openInNewTabByDefault,
+          ),
+        );
       }
       if (section.id == sidebarSectionBookmarks &&
           visible.isEmpty &&
@@ -760,7 +795,12 @@ class _SidebarState extends State<Sidebar> {
     );
   }
 
-  Widget _rowFor(SidebarEntry entry, bool collapsed, int index) {
+  Widget _rowFor(
+    SidebarEntry entry,
+    bool collapsed,
+    int index, {
+    required bool openInNewTabByDefault,
+  }) {
     return SidebarItemRow(
       item: entry.item,
       isSelected: entry.isSelected,
@@ -769,6 +809,7 @@ class _SidebarState extends State<Sidebar> {
       opensWhenUnmounted: entry.opensWhenUnmounted,
       space: entry.space,
       collapsed: collapsed,
+      openInNewTabByDefault: openInNewTabByDefault,
       tooltip: entry.tooltip,
       onTap: entry.onTap,
       onMiddleTap: entry.onMiddleTap,
@@ -929,6 +970,7 @@ class _SidebarState extends State<Sidebar> {
         ),
         isSelected: currentPath == path || currentPath.startsWith(path),
         isMounted: dist.isRunning,
+        opensWhenUnmounted: true,
         tooltip: dist.isRunning
             ? '${dist.name}\n${t.sidebar.containerRunning}'
             : dist.name,
@@ -1134,15 +1176,28 @@ class _SidebarState extends State<Sidebar> {
     );
   }
 
-  Future<void> _onDriveTap(Drive drive, String path) async {
+  Future<void> _onDriveTap(
+    Drive drive,
+    String path, {
+    bool? openInNewTab,
+  }) async {
+    final inNewTab =
+        openInNewTab ??
+        (HardwareKeyboard.instance.isControlPressed
+            ? !SettingsStore.instance.sidebarOpenInNewTab.value
+            : SettingsStore.instance.sidebarOpenInNewTab.value);
     if (drive.isMounted) {
-      widget.store.navigateTo(path);
+      if (inNewTab && widget.onOpenInNewTab != null) {
+        widget.onOpenInNewTab!(path);
+      } else {
+        widget.store.navigateTo(path);
+      }
 
       return;
     }
     try {
       await driveStore.mount(drive);
-      _navigateToMounted(drive.id);
+      _navigateToMounted(drive.id, openInNewTab: inNewTab);
     } catch (e) {
       final error = e.toString().toLowerCase();
       if (!error.contains('not authorized') &&
@@ -1158,7 +1213,7 @@ class _SidebarState extends State<Sidebar> {
       if (pwd == null) return;
       try {
         await driveStore.mountWithPassword(drive, pwd);
-        _navigateToMounted(drive.id);
+        _navigateToMounted(drive.id, openInNewTab: inNewTab);
       } catch (e, st) {
         log.warn(
           'drives',
@@ -1170,13 +1225,18 @@ class _SidebarState extends State<Sidebar> {
     }
   }
 
-  void _navigateToMounted(String driveId) {
+  void _navigateToMounted(String driveId, {bool openInNewTab = false}) {
     Future.microtask(() {
       final mounted = driveStore.drives.value
           .where((d) => d.id == driveId)
           .firstOrNull;
       if (mounted?.isMounted == true) {
-        widget.store.navigateTo(mounted!.mountPoint!);
+        final target = mounted!.mountPoint!;
+        if (openInNewTab && widget.onOpenInNewTab != null) {
+          widget.onOpenInNewTab!(target);
+        } else {
+          widget.store.navigateTo(target);
+        }
       }
     });
   }

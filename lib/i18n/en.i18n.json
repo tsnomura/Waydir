@@ -300,6 +300,8 @@
       "rememberFolderSortHint": "Save and reuse the sort column and direction for each folder.",
       "typeAheadBuffer": "Type-ahead jump",
       "typeAheadBufferHint": "When on, typing a letter jumps to files starting with it (quickly typed letters combine into a search string; pausing resets it). When off, letters no longer jump — m/u/t/U/C/R/D become dired-style mark/unmark/invert/deselect/copy/move/delete commands instead.",
+      "sidebarOpenInNewTab": "Open sidebar items in a new tab",
+      "sidebarOpenInNewTabHint": "When on, clicking places, drives, bookmarks, tags, network locations or Connect to server opens them in a new tab (Ctrl+click opens in the current tab). When off, clicking opens in the current tab and Ctrl+click opens in a new tab.",
       "deleteKeyBehavior": "Delete key behavior",
       "deleteKeyBehaviorHint": "Shift+Delete always deletes permanently. This setting doesn't yet change what the bare Delete key does — it currently always moves items to Trash.",
       "keyboardScheme": "Keyboard & mouse selection scheme",
