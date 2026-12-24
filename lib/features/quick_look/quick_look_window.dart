@@ -6,11 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:signals/signals_flutter.dart';
 
+import '../../core/fs/directory_watcher_service.dart';
 import '../../core/fs/file_sort.dart';
 import '../../core/fs/file_system_service.dart';
 import '../../core/keyboard/keyboard_shortcuts.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/models/file_entry.dart';
+import '../../core/platform/platform_paths.dart';
 import '../../core/settings/settings_store.dart';
 import '../../i18n/strings.g.dart';
 import '../../ui/overlays/toast.dart';
@@ -53,7 +55,9 @@ class _QuickLookWindowState extends State<QuickLookWindow>
   late final AppLifecycleListener _lifecycle;
   late FileEntry _entry = widget.entry;
   late bool _compact = defaultCompactFor(widget.entry);
+  final _dirWatcher = DirectoryWatcherService();
   List<FileEntry>? _siblings;
+  int _siblingsEpoch = 0;
   final _back = <FileEntry>[];
   bool _stepping = false;
   bool _showInfo = true;
@@ -65,6 +69,7 @@ class _QuickLookWindowState extends State<QuickLookWindow>
   bool _renderable = false;
   bool _pendingEdit = false;
   late final void Function() _findReadySub;
+  late final void Function() _reloadRevisionSub;
   late final _reload = QuickLookReloadController(
     editorController: _editorController,
     onReloadSkipped: _showReloadSkipped,
@@ -77,6 +82,9 @@ class _QuickLookWindowState extends State<QuickLookWindow>
     _generatorPage.onManualChange = _playback.onManualPageChange;
     PlaybackRegistry.instance.register(_playback);
     _reload.watch(_entry);
+    _reloadRevisionSub = _reload.revision.subscribe((rev) {
+      if (rev > 0) _invalidateSiblings();
+    });
     _lifecycle = AppLifecycleListener(onExitRequested: _onExitRequested);
     _findReadySub = _editorController.findReady.subscribe((ready) {
       if (!ready || !mounted) return;
@@ -100,6 +108,8 @@ class _QuickLookWindowState extends State<QuickLookWindow>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     PlaybackRegistry.instance.unregister(_playback);
+    _dirWatcher.dispose();
+    _reloadRevisionSub();
     _reload.dispose();
     _lifecycle.dispose();
     _playback.dispose();
@@ -154,8 +164,23 @@ class _QuickLookWindowState extends State<QuickLookWindow>
     showToast(context: context, message: t.quickLook.reloadSkipped);
   }
 
+  void _invalidateSiblings() {
+    _siblings = null;
+    _siblingsEpoch++;
+  }
+
+  void _ensureWatchingDirectory(String dir) {
+    if (PlatformPaths.isRemoteUri(dir) || PlatformPaths.isNetworkPath(dir)) {
+      _dirWatcher.stop();
+
+      return;
+    }
+    _dirWatcher.watch(dir, (_, _) => _invalidateSiblings());
+  }
+
   void _requestReload() {
     if (_closing || _confirmingClose) return;
+    _invalidateSiblings();
     unawaited(_reload.request(context));
   }
 
@@ -263,10 +288,15 @@ class _QuickLookWindowState extends State<QuickLookWindow>
   }
 
   Future<List<FileEntry>> _loadSiblings() async {
-    final cached = _siblings;
-    if (cached != null) return cached;
     final current = _entry.path;
-    final listed = await FileSystemService.listDirectory(p.dirname(current));
+    final dir = p.dirname(current);
+    final cached = _siblings;
+    if (cached != null && _dirWatcher.isWatching && !_dirWatcher.hasPending) {
+      return cached;
+    }
+    _ensureWatchingDirectory(dir);
+    final epoch = _siblingsEpoch;
+    final listed = await FileSystemService.listDirectory(dir);
     final settings = SettingsStore.instance;
     final showHidden = settings.showHiddenDefault.value;
     final files = [
@@ -275,14 +305,18 @@ class _QuickLookWindowState extends State<QuickLookWindow>
             (showHidden || !e.isHidden || p.equals(e.path, current)))
           e,
     ];
-
-    return _siblings = sortEntries(
+    final sorted = sortEntries(
       files,
       key: SortKey.name,
       ascending: true,
       foldersFirst: false,
       naturalSort: settings.naturalSort.value,
     );
+    if (epoch == _siblingsEpoch && p.equals(p.dirname(_entry.path), dir)) {
+      _siblings = sorted;
+    }
+
+    return sorted;
   }
 
   KeyEventResult _stepFile(int delta, bool isRepeat) {
@@ -306,8 +340,26 @@ class _QuickLookWindowState extends State<QuickLookWindow>
         return;
       }
       final index = siblings.indexWhere((e) => p.equals(e.path, _entry.path));
-      final target = index + delta;
-      if (index < 0 || target < 0 || target >= siblings.length) return;
+      final int target;
+      if (index >= 0) {
+        target = index + delta;
+      } else {
+        if (siblings.isEmpty) return;
+        final withCurrent = sortEntries(
+          [...siblings, _entry],
+          key: SortKey.name,
+          ascending: true,
+          foldersFirst: false,
+          naturalSort: SettingsStore.instance.naturalSort.value,
+        );
+        final insertIndex = withCurrent.indexWhere(
+          (e) => p.equals(e.path, _entry.path),
+        );
+        target = delta > 0
+            ? insertIndex.clamp(0, siblings.length - 1)
+            : (insertIndex - 1).clamp(0, siblings.length - 1);
+      }
+      if (target < 0 || target >= siblings.length) return;
       if (!await _confirmClose() || !mounted) return;
       _back.clear();
       _showEntry(siblings[target]);
@@ -340,7 +392,8 @@ class _QuickLookWindowState extends State<QuickLookWindow>
 
   void _showEntry(FileEntry entry) {
     if (!p.equals(p.dirname(entry.path), p.dirname(_entry.path))) {
-      _siblings = null;
+      _invalidateSiblings();
+      _dirWatcher.stop();
     }
     final find = _editorController.find;
     if (find?.value != null) find!.close();

@@ -32,6 +32,10 @@ class DirectoryWatcherService {
   final Set<String> _pending = {};
   bool _fullReload = false;
 
+  bool get isWatching => _subscription != null;
+
+  bool get hasPending => _pending.isNotEmpty || _fullReload;
+
   bool watch(String path, DirectoryChangeCallback onChange) {
     if (_watchedPath == path && _subscription != null) {
       _onChange = onChange;
