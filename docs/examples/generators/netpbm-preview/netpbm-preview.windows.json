@@ -1,0 +1,10 @@
+{
+  "_help": "Windows version of netpbm-preview: previews Netpbm images (PBM, PGM, PPM, PNM and PAM; binary or ASCII, keeping PAM alpha) with netpng's pnm2png (github.com/tsnomura/netpng). pnm2png writes the file itself with -o, so no wrapper script is needed. Waydir starts generators without a shell, so cmd must be the real executable: netpng's install.sh puts it at %USERPROFILE%\\.netpng\\bin\\pnm2png.exe (the ~/bin/pnm2png shim is a bash script and can't be started directly). ASCII Netpbm files are text, so Quick Look also offers the rendered/source toggle for them. On Linux/macOS use netpbm-preview.linux-macos.json instead. Waydir ignores every key starting with \"_\".",
+  "id": "netpbm-preview",
+  "extensions": ["pbm", "pgm", "ppm", "pnm", "pam"],
+  "cmd": "C:\\Users\\<USER>\\.netpng\\bin\\pnm2png.exe",
+  "_help_cmd": "Replace <USER> with your Windows user name (cmd is not expanded, so %USERPROFILE% can't be used here).",
+  "args": ["%INPUT%", "-o", "%OUTPUT%", "-q"],
+  "timeoutSeconds": 8,
+  "outputExt": "png"
+}

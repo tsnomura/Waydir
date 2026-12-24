@@ -1,0 +1,9 @@
+{
+  "_help": "Linux/macOS counterpart of netpbm-preview.windows.json, using netpng's pnm2png (github.com/tsnomura/netpng - cargo build or its install.sh; needs pnm2png on PATH). Converts Netpbm images (PBM, PGM, PPM, PNM and PAM; binary or ASCII, keeping PAM alpha) to PNG, writing the file itself with -o. ASCII Netpbm files are text, so Quick Look also offers the rendered/source toggle for them. Waydir ignores every key starting with \"_\".",
+  "id": "netpbm-preview",
+  "extensions": ["pbm", "pgm", "ppm", "pnm", "pam"],
+  "cmd": "pnm2png",
+  "args": ["%INPUT%", "-o", "%OUTPUT%", "-q"],
+  "timeoutSeconds": 8,
+  "outputExt": "png"
+}
