@@ -33,6 +33,7 @@ class TreeExpansionController {
   final void Function() onChildrenLoaded;
 
   void Function()? _loadDisposer;
+  int _generation = 0;
 
   TreeExpansionController({
     required this.cursorIndex,
@@ -189,9 +190,46 @@ class TreeExpansionController {
   }
 
   void clear() {
+    _generation++;
     treeExpandedPaths.value = {};
     treeLoadingPaths.value = {};
     treeChildren.value = {};
+  }
+
+  Future<void> reloadExpanded() async {
+    if (SettingsStore.instance.fileViewMode.value != 'tree') {
+      if (treeChildren.value.isNotEmpty) {
+        treeChildren.value = {};
+      }
+
+      return;
+    }
+    final gen = _generation;
+    final reloaded = <String>{};
+    while (gen == _generation) {
+      final batchPaths = [
+        for (final row in treeRows())
+          if (row.expanded &&
+              !row.entry.isGhost &&
+              !reloaded.contains(row.entry.path))
+            row.entry.path,
+      ];
+      if (batchPaths.isEmpty) break;
+      reloaded.addAll(batchPaths);
+      await _loadChildrenPaths(batchPaths);
+    }
+    if (gen != _generation) return;
+    final visibleExpanded = {
+      for (final row in treeRows())
+        if (row.expanded && !row.entry.isGhost) row.entry.path,
+    };
+    final currentChildren = treeChildren.value;
+    if (currentChildren.keys.any((k) => !visibleExpanded.contains(k))) {
+      treeChildren.value = {
+        for (final MapEntry(:key, :value) in currentChildren.entries)
+          if (visibleExpanded.contains(key)) key: value,
+      };
+    }
   }
 
   Future<void> refreshPath(String path) async {
@@ -241,6 +279,7 @@ class TreeExpansionController {
   }
 
   Future<void> _loadChildrenPaths(List<String> requested) async {
+    final gen = _generation;
     final loading = treeLoadingPaths.value;
     final paths = [
       for (final path in requested)
@@ -278,6 +317,7 @@ class TreeExpansionController {
         }),
     ]);
     flush();
+    if (gen != _generation) return;
     onChildrenLoaded();
   }
 

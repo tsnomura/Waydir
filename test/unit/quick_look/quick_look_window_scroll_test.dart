@@ -179,6 +179,122 @@ void main() {
     await unmountWindow(tester);
   });
 
+  testWidgets('sibling list reloads automatically when new files are added', (
+    tester,
+  ) async {
+    for (final name in ['a.txt', 'b.txt']) {
+      File('${tmp.path}/$name').writeAsStringSync('content of $name');
+    }
+    await pumpWindow(
+      tester,
+      FileEntry.fromFileSystemEntity(File('${tmp.path}/b.txt')),
+    );
+
+    Future<void> step(LogicalKeyboardKey key) async {
+      await tester.runAsync(() async {
+        await tester.sendKeyEvent(key);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+      await tester.pumpAndSettle();
+    }
+
+    await step(LogicalKeyboardKey.arrowLeft);
+    expect(find.text('a.txt'), findsWidgets);
+    await step(LogicalKeyboardKey.arrowRight);
+    expect(find.text('b.txt'), findsWidgets);
+
+    await tester.runAsync(() async {
+      File('${tmp.path}/c.txt').writeAsStringSync('content of c.txt');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+
+    await step(LogicalKeyboardKey.arrowRight);
+    expect(find.text('c.txt'), findsWidgets);
+
+    await unmountWindow(tester);
+  });
+
+  testWidgets(
+    'sibling list reloads automatically when files are deleted or replaced',
+    (tester) async {
+      for (final name in ['a.txt', 'b.txt', 'c.txt']) {
+        File('${tmp.path}/$name').writeAsStringSync('content of $name');
+      }
+      await pumpWindow(
+        tester,
+        FileEntry.fromFileSystemEntity(File('${tmp.path}/a.txt')),
+      );
+
+      Future<void> step(LogicalKeyboardKey key) async {
+        await tester.runAsync(() async {
+          await tester.sendKeyEvent(key);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+        });
+        await tester.pump();
+        await tester.pumpAndSettle();
+      }
+
+      await step(LogicalKeyboardKey.arrowRight);
+      expect(find.text('b.txt'), findsWidgets);
+
+      await tester.runAsync(() async {
+        File('${tmp.path}/c.txt').deleteSync();
+        File('${tmp.path}/d.txt').writeAsStringSync('content of d.txt');
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+
+      await step(LogicalKeyboardKey.arrowRight);
+      expect(find.text('d.txt'), findsWidgets);
+
+      await unmountWindow(tester);
+    },
+  );
+
+  testWidgets('stepping still works when the currently shown file is deleted', (
+    tester,
+  ) async {
+    for (final name in ['a.txt', 'b.txt', 'c.txt']) {
+      File('${tmp.path}/$name').writeAsStringSync('content of $name');
+    }
+    await pumpWindow(
+      tester,
+      FileEntry.fromFileSystemEntity(File('${tmp.path}/b.txt')),
+    );
+
+    Future<void> step(LogicalKeyboardKey key) async {
+      await tester.runAsync(() async {
+        await tester.sendKeyEvent(key);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+      await tester.pumpAndSettle();
+    }
+
+    await step(LogicalKeyboardKey.arrowLeft);
+    expect(find.text('a.txt'), findsWidgets);
+    await step(LogicalKeyboardKey.arrowRight);
+    expect(find.text('b.txt'), findsWidgets);
+
+    await tester.runAsync(() async {
+      File('${tmp.path}/b.txt').deleteSync();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+
+    await step(LogicalKeyboardKey.arrowRight);
+    expect(find.text('c.txt'), findsWidgets);
+    await step(LogicalKeyboardKey.arrowLeft);
+    expect(find.text('a.txt'), findsWidgets);
+
+    await unmountWindow(tester);
+  });
+
   testWidgets('F6 toggles between viewing and editing', (tester) async {
     for (final name in ['a.txt', 'b.txt', 'c.txt']) {
       File('${tmp.path}/$name').writeAsStringSync('content of $name');
