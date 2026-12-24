@@ -1094,12 +1094,14 @@ class NavigationStore {
 
   Future<void> refresh() => loadDirectory(currentPath.value);
 
-  Future<void> reload() {
+  Future<void> reload() async {
     if (searchActive.value && (searchRecursive.value || searchContent.value)) {
       _searchController.scheduleRestart();
     }
-
-    return refresh();
+    final tokenBefore = _loadToken;
+    await refresh();
+    if (_loadToken != tokenBefore + 1) return;
+    await _treeController.reloadExpanded();
   }
 
   Future<void> loadDirectory(String path) async {
