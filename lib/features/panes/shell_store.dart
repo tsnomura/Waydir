@@ -176,7 +176,7 @@ class ShellStore {
       if (own != null) return own;
     }
 
-    return MsysMounts.forShell('bash');
+    return MsysMounts.forDefaultShell();
   }
 
   (int, int)? tabShowing(String dir, {required int preferPane}) {

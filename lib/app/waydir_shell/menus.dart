@@ -349,12 +349,7 @@ mixin _WaydirMenuMixin
         shortcut: AppShortcuts.getById('duplicate').displayKeys,
       ),
       if (count == 1) ContextMenuItem.divider,
-      if (count == 1)
-        ContextMenuItem(
-          icon: WaydirIconsRegular.copy,
-          label: t.menu.copyPath,
-          action: 'copy_path',
-        ),
+      if (count == 1) ...copyPathMenuItems(entries.first.path),
       if (canVerifyChecksum)
         ContextMenuItem(
           icon: WaydirIconsRegular.checkSquare,
@@ -673,6 +668,8 @@ mixin _WaydirMenuMixin
         unawaited(_duplicateSelected(store));
       case 'copy_path':
         store.copySelectedPaths();
+      case 'copy_path_alternate':
+        store.copySelectedPaths(alternate: true);
       case 'verify_checksum':
         final entries = store.targetEntries;
         if (entries.length == 1 && entries.first.type == FileItemType.file) {

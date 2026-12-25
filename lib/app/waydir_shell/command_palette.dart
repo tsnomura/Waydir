@@ -158,6 +158,16 @@ mixin _WaydirCommandPaletteMixin
         group: ShortcutGroup.view,
         icon: WaydirIconsRegular.image,
       ),
+      if (PlatformPaths.isWindows)
+        _cmd(
+          'toggle_path_style',
+          DisplayPath.toggle,
+          label: DisplayPath.usesBash
+              ? t.menu.useWindowsPaths
+              : t.menu.useBashPaths,
+          group: ShortcutGroup.view,
+          icon: WaydirIconsRegular.terminal,
+        ),
       _cmd('toggle_view', _toggleViewMode),
       _cmd('view_mode_list', () => _setViewMode('list')),
       _cmd('view_mode_tree', () => _setViewMode('tree')),

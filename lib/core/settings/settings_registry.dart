@@ -7,6 +7,7 @@ import 'package:signals/signals.dart';
 import '../../i18n/strings.g.dart';
 import '../../ui/theme/app_theme_definition.dart';
 import '../../ui/theme/app_theme_registry.dart';
+import '../terminal/display_path.dart';
 import '../terminal/shell_detector.dart';
 import '../terminal/terminal.dart';
 import 'settings_store.dart';
@@ -210,6 +211,27 @@ class SettingsRegistry {
       ],
       signal: SettingsStore.instance.sidebarOpenInNewTab,
     ),
+    if (Platform.isWindows)
+      ChoiceSetting<String>(
+        id: 'general.pathStyle',
+        category: SettingsCategory.general,
+        label: () => t.preferences.general.pathStyle,
+        hint: () => t.preferences.general.pathStyleHint,
+        searchTerms: const ['path', 'bash', 'git', 'msys', 'slash', 'copy'],
+        signal: SettingsStore.instance.pathStyle,
+        choices: [
+          SettingChoice(
+            value: DisplayPath.windowsStyle,
+            label: () => t.preferences.general.pathStyleWindows,
+            icon: WaydirIconsRegular.folder,
+          ),
+          SettingChoice(
+            value: DisplayPath.bashStyle,
+            label: () => t.preferences.general.pathStyleBash,
+            icon: WaydirIconsRegular.terminal,
+          ),
+        ],
+      ),
     ChoiceSetting<String>(
       id: 'general.deleteKeyBehavior',
       category: SettingsCategory.general,

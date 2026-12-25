@@ -41,6 +41,7 @@ void main() {
     expect(settings.columnWidthMode, 'automatic');
     expect(settings.columnWidths, '{}');
     expect(settings.sidebarOpenInNewTab, isTrue);
+    expect(settings.pathStyle, 'windows');
     expect(bookmarks.single.path, '/tmp/project');
     expect(tabs.single.path, '/tmp/project');
 

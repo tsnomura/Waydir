@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:signals/signals_flutter.dart';
 
@@ -85,6 +87,7 @@ class _GeneralPaneState extends State<GeneralPane> {
             row(rememberFolderSort),
             row(typeAheadBuffer),
             row(sidebarOpenInNewTab),
+            if (Platform.isWindows) row(registry.byId('general.pathStyle')),
           ],
         ),
         SettingsSection(

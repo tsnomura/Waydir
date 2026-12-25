@@ -4,6 +4,7 @@ import 'package:signals/signals.dart';
 import '../../core/clipboard/file_clipboard.dart';
 import '../../core/models/file_entry.dart';
 import '../../core/platform/platform_paths.dart';
+import '../../core/terminal/display_path.dart';
 
 enum ClipboardMode { copy, cut }
 
@@ -14,10 +15,10 @@ class ClipboardController {
     () => clipboardPaths.value.isNotEmpty && clipboardMode.value != null,
   );
 
-  void copySelectedPaths(Set<String> paths) {
+  void copySelectedPaths(Set<String> paths, {bool alternate = false}) {
     if (paths.isEmpty) return;
-    final text = paths.length == 1 ? paths.first : paths.join('\n');
-    Clipboard.setData(ClipboardData(text: text));
+    final spell = alternate ? DisplayPath.formatAlternate : DisplayPath.format;
+    Clipboard.setData(ClipboardData(text: paths.map(spell).join('\n')));
   }
 
   Future<void> copyEntries(List<FileEntry> entries) async {

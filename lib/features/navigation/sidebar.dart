@@ -9,6 +9,7 @@ import '../../core/database/app_database.dart';
 import '../../core/fs/sftp_session_manager.dart';
 import '../../core/logging/app_logger.dart';
 import 'bookmark_store.dart';
+import 'copy_path_menu.dart';
 import 'navigation_store.dart';
 import 'sidebar_store.dart';
 import '../drives/drive_store.dart';
@@ -25,6 +26,7 @@ import '../../core/models/file_entry.dart';
 import '../../core/platform/platform_paths.dart';
 import '../../core/platform/trash_location.dart';
 import '../../core/settings/settings_store.dart';
+import '../../core/terminal/display_path.dart';
 import '../quick_look/quick_look.dart';
 import '../../i18n/strings.g.dart';
 import '../../ui/dialogs/connect_to_server_dialog.dart';
@@ -282,8 +284,11 @@ class _SidebarState extends State<Sidebar> {
     );
   }
 
-  void _copyPath(String path) {
-    unawaited(Clipboard.setData(ClipboardData(text: path)));
+  void _copyPath(String path, {bool alternate = false}) {
+    final text = alternate
+        ? DisplayPath.formatAlternate(path)
+        : DisplayPath.format(path);
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
   }
 
   void _showProperties(String path) {
@@ -321,11 +326,7 @@ class _SidebarState extends State<Sidebar> {
         ),
       if (!isTrash) ...[
         ContextMenuItem.divider,
-        ContextMenuItem(
-          icon: WaydirIconsRegular.copy,
-          label: t.menu.copyPath,
-          action: 'copy_path',
-        ),
+        ...copyPathMenuItems(path),
         ContextMenuItem(
           icon: WaydirIconsRegular.bookmarkSimple,
           label: t.menu.addBookmark,
@@ -351,6 +352,8 @@ class _SidebarState extends State<Sidebar> {
             widget.onOpenInNewTab?.call(path);
           case 'copy_path':
             _copyPath(path);
+          case 'copy_path_alternate':
+            _copyPath(path, alternate: true);
           case 'add_bookmark':
             unawaited(_bookmarkStore.addPath(path));
           case 'properties':
@@ -377,11 +380,7 @@ class _SidebarState extends State<Sidebar> {
         ),
       if (isMounted) ...[
         ContextMenuItem.divider,
-        ContextMenuItem(
-          icon: WaydirIconsRegular.copy,
-          label: t.menu.copyPath,
-          action: 'copy_path',
-        ),
+        ...copyPathMenuItems(path),
         ContextMenuItem(
           icon: WaydirIconsRegular.bookmarkSimple,
           label: t.menu.addBookmark,
@@ -415,6 +414,8 @@ class _SidebarState extends State<Sidebar> {
             widget.onOpenInNewTab?.call(path);
           case 'copy_path':
             _copyPath(path);
+          case 'copy_path_alternate':
+            _copyPath(path, alternate: true);
           case 'add_bookmark':
             unawaited(_bookmarkStore.addPath(path));
           case 'eject':
@@ -444,11 +445,7 @@ class _SidebarState extends State<Sidebar> {
           action: 'open_in_new_tab',
         ),
       ContextMenuItem.divider,
-      ContextMenuItem(
-        icon: WaydirIconsRegular.copy,
-        label: t.menu.copyPath,
-        action: 'copy_path',
-      ),
+      ...copyPathMenuItems(path),
       ContextMenuItem(
         icon: WaydirIconsRegular.bookmarkSimple,
         label: t.menu.addBookmark,
@@ -476,6 +473,8 @@ class _SidebarState extends State<Sidebar> {
             widget.onOpenInNewTab?.call(path);
           case 'copy_path':
             _copyPath(path);
+          case 'copy_path_alternate':
+            _copyPath(path, alternate: true);
           case 'add_bookmark':
             unawaited(_bookmarkStore.addLocation(path));
           case 'disconnect':

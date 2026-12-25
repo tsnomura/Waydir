@@ -192,6 +192,10 @@ void main() {
       expect(store.reduceMotion.value, 'system');
     });
 
+    test('pathStyle defaults to windows', () {
+      expect(store.pathStyle.value, 'windows');
+    });
+
     test('sidebarOpenInNewTab defaults to true', () {
       expect(store.sidebarOpenInNewTab.value, isTrue);
     });

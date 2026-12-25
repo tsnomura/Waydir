@@ -910,6 +910,18 @@ class $AppSettingsTable extends AppSettings
     requiredDuringInsert: false,
     defaultValue: const Constant('system'),
   );
+  static const VerificationMeta _pathStyleMeta = const VerificationMeta(
+    'pathStyle',
+  );
+  @override
+  late final GeneratedColumn<String> pathStyle = GeneratedColumn<String>(
+    'path_style',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('windows'),
+  );
   static const VerificationMeta _compareExcludePatternsMeta =
       const VerificationMeta('compareExcludePatterns');
   @override
@@ -991,6 +1003,7 @@ class $AppSettingsTable extends AppSettings
     windowHeight,
     windowMaximized,
     reduceMotion,
+    pathStyle,
     compareExcludePatterns,
   ];
   @override
@@ -1578,6 +1591,12 @@ class $AppSettingsTable extends AppSettings
         ),
       );
     }
+    if (data.containsKey('path_style')) {
+      context.handle(
+        _pathStyleMeta,
+        pathStyle.isAcceptableOrUnknown(data['path_style']!, _pathStyleMeta),
+      );
+    }
     if (data.containsKey('compare_exclude_patterns')) {
       context.handle(
         _compareExcludePatternsMeta,
@@ -1864,6 +1883,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.string,
         data['${effectivePrefix}reduce_motion'],
       )!,
+      pathStyle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path_style'],
+      )!,
       compareExcludePatterns: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}compare_exclude_patterns'],
@@ -1945,6 +1968,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final double windowHeight;
   final bool windowMaximized;
   final String reduceMotion;
+  final String pathStyle;
   final String compareExcludePatterns;
   const AppSetting({
     required this.id,
@@ -2014,6 +2038,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     required this.windowHeight,
     required this.windowMaximized,
     required this.reduceMotion,
+    required this.pathStyle,
     required this.compareExcludePatterns,
   });
   @override
@@ -2092,6 +2117,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     map['window_height'] = Variable<double>(windowHeight);
     map['window_maximized'] = Variable<bool>(windowMaximized);
     map['reduce_motion'] = Variable<String>(reduceMotion);
+    map['path_style'] = Variable<String>(pathStyle);
     map['compare_exclude_patterns'] = Variable<String>(compareExcludePatterns);
     return map;
   }
@@ -2165,6 +2191,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       windowHeight: Value(windowHeight),
       windowMaximized: Value(windowMaximized),
       reduceMotion: Value(reduceMotion),
+      pathStyle: Value(pathStyle),
       compareExcludePatterns: Value(compareExcludePatterns),
     );
   }
@@ -2278,6 +2305,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       windowHeight: serializer.fromJson<double>(json['windowHeight']),
       windowMaximized: serializer.fromJson<bool>(json['windowMaximized']),
       reduceMotion: serializer.fromJson<String>(json['reduceMotion']),
+      pathStyle: serializer.fromJson<String>(json['pathStyle']),
       compareExcludePatterns: serializer.fromJson<String>(
         json['compareExcludePatterns'],
       ),
@@ -2364,6 +2392,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'windowHeight': serializer.toJson<double>(windowHeight),
       'windowMaximized': serializer.toJson<bool>(windowMaximized),
       'reduceMotion': serializer.toJson<String>(reduceMotion),
+      'pathStyle': serializer.toJson<String>(pathStyle),
       'compareExcludePatterns': serializer.toJson<String>(
         compareExcludePatterns,
       ),
@@ -2438,6 +2467,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     double? windowHeight,
     bool? windowMaximized,
     String? reduceMotion,
+    String? pathStyle,
     String? compareExcludePatterns,
   }) => AppSetting(
     id: id ?? this.id,
@@ -2513,6 +2543,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     windowHeight: windowHeight ?? this.windowHeight,
     windowMaximized: windowMaximized ?? this.windowMaximized,
     reduceMotion: reduceMotion ?? this.reduceMotion,
+    pathStyle: pathStyle ?? this.pathStyle,
     compareExcludePatterns:
         compareExcludePatterns ?? this.compareExcludePatterns,
   );
@@ -2709,6 +2740,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       reduceMotion: data.reduceMotion.present
           ? data.reduceMotion.value
           : this.reduceMotion,
+      pathStyle: data.pathStyle.present ? data.pathStyle.value : this.pathStyle,
       compareExcludePatterns: data.compareExcludePatterns.present
           ? data.compareExcludePatterns.value
           : this.compareExcludePatterns,
@@ -2787,6 +2819,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('windowHeight: $windowHeight, ')
           ..write('windowMaximized: $windowMaximized, ')
           ..write('reduceMotion: $reduceMotion, ')
+          ..write('pathStyle: $pathStyle, ')
           ..write('compareExcludePatterns: $compareExcludePatterns')
           ..write(')'))
         .toString();
@@ -2861,6 +2894,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     windowHeight,
     windowMaximized,
     reduceMotion,
+    pathStyle,
     compareExcludePatterns,
   ]);
   @override
@@ -2935,6 +2969,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.windowHeight == this.windowHeight &&
           other.windowMaximized == this.windowMaximized &&
           other.reduceMotion == this.reduceMotion &&
+          other.pathStyle == this.pathStyle &&
           other.compareExcludePatterns == this.compareExcludePatterns);
 }
 
@@ -3006,6 +3041,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<double> windowHeight;
   final Value<bool> windowMaximized;
   final Value<String> reduceMotion;
+  final Value<String> pathStyle;
   final Value<String> compareExcludePatterns;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
@@ -3075,6 +3111,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.windowHeight = const Value.absent(),
     this.windowMaximized = const Value.absent(),
     this.reduceMotion = const Value.absent(),
+    this.pathStyle = const Value.absent(),
     this.compareExcludePatterns = const Value.absent(),
   });
   AppSettingsCompanion.insert({
@@ -3145,6 +3182,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     this.windowHeight = const Value.absent(),
     this.windowMaximized = const Value.absent(),
     this.reduceMotion = const Value.absent(),
+    this.pathStyle = const Value.absent(),
     this.compareExcludePatterns = const Value.absent(),
   });
   static Insertable<AppSetting> custom({
@@ -3215,6 +3253,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<double>? windowHeight,
     Expression<bool>? windowMaximized,
     Expression<String>? reduceMotion,
+    Expression<String>? pathStyle,
     Expression<String>? compareExcludePatterns,
   }) {
     return RawValuesInsertable({
@@ -3307,6 +3346,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       if (windowHeight != null) 'window_height': windowHeight,
       if (windowMaximized != null) 'window_maximized': windowMaximized,
       if (reduceMotion != null) 'reduce_motion': reduceMotion,
+      if (pathStyle != null) 'path_style': pathStyle,
       if (compareExcludePatterns != null)
         'compare_exclude_patterns': compareExcludePatterns,
     });
@@ -3380,6 +3420,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<double>? windowHeight,
     Value<bool>? windowMaximized,
     Value<String>? reduceMotion,
+    Value<String>? pathStyle,
     Value<String>? compareExcludePatterns,
   }) {
     return AppSettingsCompanion(
@@ -3460,6 +3501,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
       windowHeight: windowHeight ?? this.windowHeight,
       windowMaximized: windowMaximized ?? this.windowMaximized,
       reduceMotion: reduceMotion ?? this.reduceMotion,
+      pathStyle: pathStyle ?? this.pathStyle,
       compareExcludePatterns:
           compareExcludePatterns ?? this.compareExcludePatterns,
     );
@@ -3697,6 +3739,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
     if (reduceMotion.present) {
       map['reduce_motion'] = Variable<String>(reduceMotion.value);
     }
+    if (pathStyle.present) {
+      map['path_style'] = Variable<String>(pathStyle.value);
+    }
     if (compareExcludePatterns.present) {
       map['compare_exclude_patterns'] = Variable<String>(
         compareExcludePatterns.value,
@@ -3777,6 +3822,7 @@ class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('windowHeight: $windowHeight, ')
           ..write('windowMaximized: $windowMaximized, ')
           ..write('reduceMotion: $reduceMotion, ')
+          ..write('pathStyle: $pathStyle, ')
           ..write('compareExcludePatterns: $compareExcludePatterns')
           ..write(')'))
         .toString();
@@ -8050,6 +8096,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<double> windowHeight,
       Value<bool> windowMaximized,
       Value<String> reduceMotion,
+      Value<String> pathStyle,
       Value<String> compareExcludePatterns,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
@@ -8121,6 +8168,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<double> windowHeight,
       Value<bool> windowMaximized,
       Value<String> reduceMotion,
+      Value<String> pathStyle,
       Value<String> compareExcludePatterns,
     });
 
@@ -8465,6 +8513,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<String> get reduceMotion => $composableBuilder(
     column: $table.reduceMotion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pathStyle => $composableBuilder(
+    column: $table.pathStyle,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8818,6 +8871,11 @@ class $$AppSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pathStyle => $composableBuilder(
+    column: $table.pathStyle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get compareExcludePatterns => $composableBuilder(
     column: $table.compareExcludePatterns,
     builder: (column) => ColumnOrderings(column),
@@ -9158,6 +9216,9 @@ class $$AppSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get pathStyle =>
+      $composableBuilder(column: $table.pathStyle, builder: (column) => column);
+
   GeneratedColumn<String> get compareExcludePatterns => $composableBuilder(
     column: $table.compareExcludePatterns,
     builder: (column) => column,
@@ -9262,6 +9323,7 @@ class $$AppSettingsTableTableManager
                 Value<double> windowHeight = const Value.absent(),
                 Value<bool> windowMaximized = const Value.absent(),
                 Value<String> reduceMotion = const Value.absent(),
+                Value<String> pathStyle = const Value.absent(),
                 Value<String> compareExcludePatterns = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
@@ -9331,6 +9393,7 @@ class $$AppSettingsTableTableManager
                 windowHeight: windowHeight,
                 windowMaximized: windowMaximized,
                 reduceMotion: reduceMotion,
+                pathStyle: pathStyle,
                 compareExcludePatterns: compareExcludePatterns,
               ),
           createCompanionCallback:
@@ -9402,6 +9465,7 @@ class $$AppSettingsTableTableManager
                 Value<double> windowHeight = const Value.absent(),
                 Value<bool> windowMaximized = const Value.absent(),
                 Value<String> reduceMotion = const Value.absent(),
+                Value<String> pathStyle = const Value.absent(),
                 Value<String> compareExcludePatterns = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
@@ -9471,6 +9535,7 @@ class $$AppSettingsTableTableManager
                 windowHeight: windowHeight,
                 windowMaximized: windowMaximized,
                 reduceMotion: reduceMotion,
+                pathStyle: pathStyle,
                 compareExcludePatterns: compareExcludePatterns,
               ),
           withReferenceMapper: (p0) => p0

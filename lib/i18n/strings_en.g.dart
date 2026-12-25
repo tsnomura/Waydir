@@ -145,6 +145,18 @@ class Translations$menu$en {
 	/// en: 'Copy Path'
 	String get copyPath => 'Copy Path';
 
+	/// en: 'Copy as Bash Path'
+	String get copyBashPath => 'Copy as Bash Path';
+
+	/// en: 'Copy as Windows Path'
+	String get copyWindowsPath => 'Copy as Windows Path';
+
+	/// en: 'Use Bash-Style Paths'
+	String get useBashPaths => 'Use Bash-Style Paths';
+
+	/// en: 'Use Windows-Style Paths'
+	String get useWindowsPaths => 'Use Windows-Style Paths';
+
 	/// en: 'Delete'
 	String get delete => 'Delete';
 
@@ -3112,6 +3124,18 @@ class Translations$preferences$general$en {
 	/// en: 'When on, clicking places, drives, bookmarks, tags, network locations or Connect to server opens them in a new tab (Ctrl+click opens in the current tab). When off, clicking opens in the current tab and Ctrl+click opens in a new tab.'
 	String get sidebarOpenInNewTabHint => 'When on, clicking places, drives, bookmarks, tags, network locations or Connect to server opens them in a new tab (Ctrl+click opens in the current tab). When off, clicking opens in the current tab and Ctrl+click opens in a new tab.';
 
+	/// en: 'Path style'
+	String get pathStyle => 'Path style';
+
+	/// en: 'How the path bar shows local paths and Copy Path writes them. Both styles can always be typed or pasted into the path bar.'
+	String get pathStyleHint => 'How the path bar shows local paths and Copy Path writes them. Both styles can always be typed or pasted into the path bar.';
+
+	/// en: 'Windows (C:\Users\me)'
+	String get pathStyleWindows => 'Windows (C:\Users\me)';
+
+	/// en: 'Git Bash (/c/Users/me)'
+	String get pathStyleBash => 'Git Bash (/c/Users/me)';
+
 	/// en: 'Delete key behavior'
 	String get deleteKeyBehavior => 'Delete key behavior';
 
@@ -4761,6 +4785,10 @@ extension on Translations {
 			'menu.paste' => 'Paste',
 			'menu.duplicate' => 'Duplicate',
 			'menu.copyPath' => 'Copy Path',
+			'menu.copyBashPath' => 'Copy as Bash Path',
+			'menu.copyWindowsPath' => 'Copy as Windows Path',
+			'menu.useBashPaths' => 'Use Bash-Style Paths',
+			'menu.useWindowsPaths' => 'Use Windows-Style Paths',
 			'menu.delete' => 'Delete',
 			'menu.deleteItems' => ({required Object count}) => 'Delete ${count} Items',
 			'menu.moveToTrash' => 'Move to Trash',
@@ -5015,6 +5043,10 @@ extension on Translations {
 			'preferences.general.typeAheadBufferHint' => 'When on, typing a letter jumps to files starting with it (quickly typed letters combine into a search string; pausing resets it). When off, letters no longer jump — m/u/t/U/C/R/D become dired-style mark/unmark/invert/deselect/copy/move/delete commands instead.',
 			'preferences.general.sidebarOpenInNewTab' => 'Open sidebar items in a new tab',
 			'preferences.general.sidebarOpenInNewTabHint' => 'When on, clicking places, drives, bookmarks, tags, network locations or Connect to server opens them in a new tab (Ctrl+click opens in the current tab). When off, clicking opens in the current tab and Ctrl+click opens in a new tab.',
+			'preferences.general.pathStyle' => 'Path style',
+			'preferences.general.pathStyleHint' => 'How the path bar shows local paths and Copy Path writes them. Both styles can always be typed or pasted into the path bar.',
+			'preferences.general.pathStyleWindows' => 'Windows (C:\Users\me)',
+			'preferences.general.pathStyleBash' => 'Git Bash (/c/Users/me)',
 			'preferences.general.deleteKeyBehavior' => 'Delete key behavior',
 			'preferences.general.deleteKeyBehaviorHint' => 'Shift+Delete always deletes permanently. This setting doesn\'t yet change what the bare Delete key does — it currently always moves items to Trash.',
 			'preferences.general.keyboardScheme' => 'Keyboard & mouse selection scheme',
@@ -5252,6 +5284,8 @@ extension on Translations {
 			'appMenu.changelog' => 'Changelog',
 			'appMenu.repository' => 'Repository',
 			'appMenu.createIssue' => 'Report Bug',
+			_ => null,
+		} ?? switch (path) {
 			'appMenu.starOnGithub' => 'Star on GitHub',
 			'appMenu.quit' => 'Quit',
 			'changelog.title' => 'Changelog',
@@ -5260,8 +5294,6 @@ extension on Translations {
 			'help.menuLabel' => 'In-app tutorial',
 			'help.popOut' => 'Open in separate window',
 			'help.popOutUnavailable' => 'Could not open the tutorial in a separate window',
-			_ => null,
-		} ?? switch (path) {
 			'help.groups.gettingStarted.title' => 'Getting Started',
 			'help.groups.gettingStarted.welcome.title' => 'Welcome to Waydir',
 			'help.groups.gettingStarted.welcome.body' => 'Waydir is a fast, keyboard-driven file manager. This guide walks through everything from basic navigation to remote servers, the terminal and customization.\n\n- Use the tree on the left to jump between topics.\n- Most actions have a keyboard shortcut, shown inline as `Ctrl+C`.\n- Every shortcut can be rebound in **Preferences -> Keyboard**.\n\nPick a topic to get started, or read straight through from the top.',
@@ -5766,6 +5798,8 @@ extension on Translations {
 			'statusBar.unmuteAudio' => 'Unmute Quick Look audio',
 			'dialog.create' => 'Create',
 			'dialog.cancel' => 'Cancel',
+			_ => null,
+		} ?? switch (path) {
 			'dialog.folderNameHint' => 'Folder name',
 			'dialog.close' => 'Close',
 			'dialog.delete' => 'Delete',
@@ -5774,8 +5808,6 @@ extension on Translations {
 			'dialog.confirmDeleteSingle' => ({required Object name}) => 'Delete "${name}"? This cannot be undone.',
 			'dialog.confirmDeleteMultiple' => ({required Object count}) => 'Delete ${count} items? This cannot be undone.',
 			'dialog.confirmTrashTitle' => 'Move to Trash?',
-			_ => null,
-		} ?? switch (path) {
 			'dialog.confirmTrashSingle' => ({required Object name}) => 'Move "${name}" to Trash?',
 			'dialog.confirmTrashMultiple' => ({required Object count}) => 'Move ${count} items to Trash?',
 			'dialog.marksExcludeCursor' => ({required Object count, required Object name}) => 'This acts on ${count} marked items, not "${name}" under the cursor:',
