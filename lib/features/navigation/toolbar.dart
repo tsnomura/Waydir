@@ -16,6 +16,7 @@ import '../plugins/plugin_store.dart';
 import 'bookmark_store.dart';
 import 'breadcrumbs/breadcrumb_bar.dart';
 import 'breadcrumbs/crumb.dart';
+import 'copy_path_menu.dart';
 import 'navigation_store.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/theme/app_text_styles.dart';
@@ -802,6 +803,7 @@ class _PathBarState extends State<_PathBar> {
             child: TextField(
               controller: _controller,
               focusNode: _focusNode,
+              contextMenuBuilder: pathFieldContextMenu,
               onSubmitted: (_) => _submit(),
               onTapOutside: (_) {
                 if (!_choosingSuggestion) _cancel();

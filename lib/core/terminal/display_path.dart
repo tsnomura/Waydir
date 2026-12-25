@@ -27,6 +27,17 @@ class DisplayPath {
       ? TerminalPaths.convert(path, TerminalPathStyle.msys)
       : path;
 
+  static ({String path, bool bash})? otherSpelling(String text) {
+    if (!PlatformPaths.isWindows) return null;
+    if (_convertible.hasMatch(text)) {
+      return (path: _spell(text, bash: true), bash: true);
+    }
+    if (!text.startsWith('/')) return null;
+    final native = TerminalPaths.toNative(text, windows: true);
+
+    return native == null ? null : (path: native, bash: false);
+  }
+
   static void toggle() {
     SettingsStore.instance.pathStyle.value = usesBash
         ? windowsStyle
