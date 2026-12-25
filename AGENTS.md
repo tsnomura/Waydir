@@ -47,7 +47,7 @@ Each feature has its own folder with views and store.
 - `flutter test --exclude-tags=integration` - run fast unit tests only
 - `flutter test --tags=integration` - run integration tests only
 - `dart run slang` - regenerate translations after JSON changes
-- `dart run build_runner build --delete-conflicting-outputs` - regenerate drift code after DB schema changes
+- `dart run build_runner build` - regenerate drift code after DB schema changes
 - `scripts/build_waydir_core.sh` / `scripts/build_waydir_core_windows.ps1` - build and vendor the native Rust core
 - `fastforge package --platform <linux|windows|macos> --targets <deb|rpm|appimage|exe|zip|dmg>` - build installable artifacts (config in `distribute_options.yaml` and `*/packaging/`). Windows `exe` target requires Inno Setup installed.
 

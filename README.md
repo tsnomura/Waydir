@@ -347,7 +347,7 @@ Regenerate generated files when needed:
 
 ```bash
 dart run slang
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 ```
 
 ## Project Status

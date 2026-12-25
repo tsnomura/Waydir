@@ -9474,7 +9474,16 @@ class $$AppSettingsTableTableManager
                 compareExcludePatterns: compareExcludePatterns,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AppSettingsTable, AppSetting>(table),
+                  BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -9687,7 +9696,16 @@ class $$SessionTabsTableTableManager
                 tagOrigin: tagOrigin,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SessionTabsTable, SessionTab>(table),
+                  BaseReferences<_$AppDatabase, $SessionTabsTable, SessionTab>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -9861,7 +9879,16 @@ class $$BookmarksTableTableManager
                 path: path,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$BookmarksTable, Bookmark>(table),
+                  BaseReferences<_$AppDatabase, $BookmarksTable, Bookmark>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -10047,7 +10074,16 @@ class $$FolderSortPrefsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$FolderSortPrefsTable, FolderSortPref>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FolderSortPrefsTable,
+                    FolderSortPref
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -10320,7 +10356,16 @@ class $$FolderViewStatesTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$FolderViewStatesTable, FolderViewState>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FolderViewStatesTable,
+                    FolderViewState
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -10539,7 +10584,16 @@ class $$RecentAppsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$RecentAppsTable, RecentApp>(table),
+                  BaseReferences<_$AppDatabase, $RecentAppsTable, RecentApp>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -10688,7 +10742,18 @@ class $$RecentEnteredPathsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$RecentEnteredPathsTable, RecentEnteredPath>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $RecentEnteredPathsTable,
+                    RecentEnteredPath
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -10892,7 +10957,16 @@ class $$DefaultAppsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$DefaultAppsTable, DefaultApp>(table),
+                  BaseReferences<_$AppDatabase, $DefaultAppsTable, DefaultApp>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -11098,7 +11172,16 @@ class $$ShortcutBindingsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ShortcutBindingsTable, ShortcutBinding>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ShortcutBindingsTable,
+                    ShortcutBinding
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -11262,7 +11345,16 @@ class $$PluginSettingsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PluginSettingsTable, PluginSetting>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PluginSettingsTable,
+                    PluginSetting
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -11389,7 +11481,16 @@ class $$DisabledPluginsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$DisabledPluginsTable, DisabledPlugin>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DisabledPluginsTable,
+                    DisabledPlugin
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -11572,7 +11673,16 @@ class $$SidebarPrefsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SidebarPrefsTable, SidebarPref>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SidebarPrefsTable,
+                    SidebarPref
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -11819,8 +11929,10 @@ class $$TagsTableTableManager
               ),
           withReferenceMapper: (p0) => p0
               .map(
-                (e) =>
-                    (e.readTable(table), $$TagsTableReferences(db, table, e)),
+                (e) => (
+                  e.readTable<$TagsTable, Tag>(table),
+                  $$TagsTableReferences(db, table, e),
+                ),
               )
               .toList(),
           prefetchHooksCallback: ({fileTagsRefs = false}) {
@@ -12056,7 +12168,7 @@ class $$FileTagsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$FileTagsTable, FileTag>(table),
                   $$FileTagsTableReferences(db, table, e),
                 ),
               )
