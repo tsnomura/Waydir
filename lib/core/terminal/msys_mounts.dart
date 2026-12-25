@@ -18,6 +18,14 @@ class MsysMounts {
     return _byRoot.putIfAbsent(root.toLowerCase(), () => _load(root));
   }
 
+  static MsysMounts? forDefaultShell() {
+    final programFiles =
+        Platform.environment['ProgramFiles'] ?? r'C:\Program Files';
+
+    return forShell('bash') ??
+        forShell(p.windows.join(programFiles, 'Git', 'bin', 'bash.exe'));
+  }
+
   static String? rootFor(String program) {
     final exe = _locate(program);
     if (exe == null) return null;

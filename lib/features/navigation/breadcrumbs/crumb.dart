@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/platform/platform_paths.dart';
 import '../../../core/platform/trash_location.dart';
+import '../../../core/terminal/display_path.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../ui/icons/distro_icons.dart';
 import '../../../ui/icons/waydir_icons.dart';
@@ -104,12 +105,12 @@ List<Crumb> crumbsFromPath(String path) {
   final isSftp = PlatformPaths.isSftpUri(path);
   final hasUriRoot = isWindows || isSmb || isSftp;
 
-  final rootLabel = isSmb || isSftp
-      ? segments.first
-      : (isWindows ? '${segments.first}\\' : '/');
   final rootFullPath = hasUriRoot
       ? PlatformPaths.buildPartialPath(segments, 0)
       : '/';
+  final rootLabel = isSmb || isSftp
+      ? segments.first
+      : DisplayPath.format(isWindows ? '${segments.first}\\' : '/');
 
   final crumbs = <Crumb>[Crumb(label: rootLabel, fullPath: rootFullPath)];
   final offset = hasUriRoot ? 1 : 0;

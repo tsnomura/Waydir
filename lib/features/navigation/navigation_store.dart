@@ -19,6 +19,7 @@ import '../../core/platform/trash_location.dart';
 import '../../core/locations/location_resolver.dart';
 import '../../core/locations/location_uri.dart';
 import '../../core/settings/settings_store.dart';
+import '../../core/terminal/display_path.dart';
 import '../../i18n/strings.g.dart';
 import '../files/file_list_selection.dart';
 import '../files/row_decorations.dart';
@@ -970,8 +971,10 @@ class NavigationStore {
   }
 
   Future<bool> navigateToEnteredPath(String path) async {
-    final trimmed = PlatformPaths.expandTilde(
-      PlatformPaths.expandEnvVars(path.trim()),
+    final trimmed = await DisplayPath.resolveInput(
+      PlatformPaths.expandTilde(PlatformPaths.expandEnvVars(path.trim())),
+      exists: (path) async =>
+          await _typeOffUiThread(path) != FileSystemEntityType.notFound,
     );
     if (trimmed.isEmpty) return false;
     final uri = LocationUri.parse(trimmed);
@@ -2110,10 +2113,10 @@ class NavigationStore {
     }
   }
 
-  void copySelectedPaths() {
+  void copySelectedPaths({bool alternate = false}) {
     _clipboardController.copySelectedPaths({
       for (final e in targetEntries) e.path,
-    });
+    }, alternate: alternate);
   }
 
   void onContextMenu(FileSelectionEvent event) =>

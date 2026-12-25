@@ -38,6 +38,7 @@ class SettingsStore {
   final showHiddenDefault = signal<bool>(false);
   final dragMovesByDefault = signal<bool>(false);
   final sidebarOpenInNewTab = signal<bool>(true);
+  final pathStyle = signal<String>('windows');
   final rowDensity = signal<String>('comfortable');
   final fileListHorizontalSpacing = signal<int>(6);
   final fileListVerticalSpacing = signal<int>(6);
@@ -136,6 +137,7 @@ class SettingsStore {
     showHiddenDefault.value = row.showHiddenDefault;
     dragMovesByDefault.value = row.dragMovesByDefault;
     sidebarOpenInNewTab.value = row.sidebarOpenInNewTab;
+    pathStyle.value = row.pathStyle;
     rowDensity.value = row.rowDensity;
     fileListHorizontalSpacing.value = row.fileListHorizontalSpacing;
     fileListVerticalSpacing.value = row.fileListVerticalSpacing;
@@ -261,6 +263,7 @@ class SettingsStore {
         showHiddenDefault.value;
         dragMovesByDefault.value;
         sidebarOpenInNewTab.value;
+        pathStyle.value;
         rowDensity.value;
         fileListHorizontalSpacing.value;
         fileListVerticalSpacing.value;
@@ -343,6 +346,7 @@ class SettingsStore {
           showHiddenDefault: Value(showHiddenDefault.value),
           dragMovesByDefault: Value(dragMovesByDefault.value),
           sidebarOpenInNewTab: Value(sidebarOpenInNewTab.value),
+          pathStyle: Value(pathStyle.value),
           rowDensity: Value(rowDensity.value),
           fileListHorizontalSpacing: Value(fileListHorizontalSpacing.value),
           fileListVerticalSpacing: Value(fileListVerticalSpacing.value),

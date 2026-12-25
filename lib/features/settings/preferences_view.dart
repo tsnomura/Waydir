@@ -183,6 +183,7 @@ const _visibleSettingIds = <String>{
   'general.rememberFolderSort',
   'general.typeAheadBuffer',
   'general.sidebarOpenInNewTab',
+  'general.pathStyle',
   'general.deleteKeyBehavior',
   'general.compareExcludePatterns',
   'general.keyboardScheme',
@@ -237,7 +238,8 @@ String? _sectionIdForSetting(String id) {
     'general.rememberFolderState' ||
     'general.rememberFolderSort' ||
     'general.typeAheadBuffer' ||
-    'general.sidebarOpenInNewTab' => 'general.folders',
+    'general.sidebarOpenInNewTab' ||
+    'general.pathStyle' => 'general.folders',
     'general.deleteKeyBehavior' ||
     'general.confirmDelete' ||
     'general.confirmCopy' ||

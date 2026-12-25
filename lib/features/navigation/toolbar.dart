@@ -9,6 +9,7 @@ import '../../core/logging/app_logger.dart';
 import '../../core/models/file_entry.dart';
 import '../../core/platform/platform_paths.dart';
 import '../../core/settings/settings_store.dart';
+import '../../core/terminal/display_path.dart';
 import '../plugins/plugin_icons.dart';
 import '../plugins/plugin_models.dart';
 import '../plugins/plugin_store.dart';
@@ -409,10 +410,12 @@ class _PathBarState extends State<_PathBar> {
 
   static const int _maxSuggestions = 8;
 
+  String get _shownPath => DisplayPath.format(widget.store.currentPath.value);
+
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.store.currentPath.value);
+    _controller = TextEditingController(text: _shownPath);
     _controller.addListener(_handleControllerChanged);
     _focusNode.addListener(_handleFocusChanged);
     _initPathEffect();
@@ -432,7 +435,7 @@ class _PathBarState extends State<_PathBar> {
 
   void _initPathEffect() {
     _disposePathListener = effect(() {
-      final path = widget.store.currentPath.value;
+      final path = _shownPath;
       if (!_editing && _controller.text != path) {
         _controller.text = path;
       }
@@ -462,7 +465,7 @@ class _PathBarState extends State<_PathBar> {
   }
 
   void _startEditing() {
-    _controller.text = widget.store.currentPath.value;
+    _controller.text = _shownPath;
     setState(() => _editing = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNode.requestFocus();
@@ -485,14 +488,14 @@ class _PathBarState extends State<_PathBar> {
     final text = (rawText ?? _controller.text).trim();
     _hideSuggestions();
     setState(() => _editing = false);
-    if (text.isEmpty || text == widget.store.currentPath.value) {
-      _controller.text = widget.store.currentPath.value;
+    if (text.isEmpty || text == _shownPath) {
+      _controller.text = _shownPath;
 
       return;
     }
     final ok = await widget.store.navigateToEnteredPath(text);
     if (!ok && mounted) {
-      _controller.text = widget.store.currentPath.value;
+      _controller.text = _shownPath;
       showToast(context: context, message: t.errors.pathNotFound);
     }
   }
@@ -500,7 +503,7 @@ class _PathBarState extends State<_PathBar> {
   void _cancel() {
     _hideSuggestions();
     setState(() => _editing = false);
-    _controller.text = widget.store.currentPath.value;
+    _controller.text = _shownPath;
   }
 
   void _handleControllerChanged() {
@@ -564,8 +567,7 @@ class _PathBarState extends State<_PathBar> {
       return [
         for (final path in paths)
           _PathSuggestion(
-            path: path,
-            label: path,
+            path: DisplayPath.format(path),
             icon: WaydirIconsRegular.clockClockwise,
           ),
       ];
@@ -585,8 +587,14 @@ class _PathBarState extends State<_PathBar> {
     TextEditingValue value,
   ) async {
     if (!value.selection.isCollapsed) return const [];
-    final input = PlatformPaths.expandTilde(
+    final typed = PlatformPaths.expandTilde(
       PlatformPaths.expandEnvVars(value.text.trim()),
+    );
+    final input = await DisplayPath.resolveInput(
+      typed,
+      exists: (path) => FileSystemService.isNavigable(
+        typed.endsWith('/') ? path : PlatformPaths.parentOf(path),
+      ),
     );
     if (input.isEmpty) return const [];
     final parts = _PathInputParts.from(input);
@@ -615,8 +623,7 @@ class _PathBarState extends State<_PathBar> {
         if (_samePath(path, input)) continue;
         suggestions.add(
           _PathSuggestion(
-            path: path,
-            label: path,
+            path: DisplayPath.format(path),
             icon: WaydirIconsRegular.folder,
           ),
         );
@@ -855,14 +862,9 @@ class _PathBarState extends State<_PathBar> {
 
 class _PathSuggestion {
   final String path;
-  final String label;
   final IconData icon;
 
-  const _PathSuggestion({
-    required this.path,
-    required this.label,
-    required this.icon,
-  });
+  const _PathSuggestion({required this.path, required this.icon});
 }
 
 class _PathInputParts {
@@ -1031,7 +1033,7 @@ class _PathSuggestionPopupState extends State<_PathSuggestionPopup> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            suggestion.label,
+                            suggestion.path,
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,

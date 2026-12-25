@@ -117,6 +117,7 @@ class AppSettings extends Table {
   BoolColumn get windowMaximized =>
       boolean().withDefault(const Constant(false))();
   TextColumn get reduceMotion => text().withDefault(const Constant('system'))();
+  TextColumn get pathStyle => text().withDefault(const Constant('windows'))();
   TextColumn get compareExcludePatterns =>
       text().withDefault(const Constant(''))();
 }
@@ -278,7 +279,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 52;
+  int get schemaVersion => 53;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -503,6 +504,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 52) {
         await addSettingColumn(appSettings.sidebarOpenInNewTab);
+      }
+      if (from < 53) {
+        await addSettingColumn(appSettings.pathStyle);
       }
     },
   );

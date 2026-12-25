@@ -8,6 +8,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:waydir/core/settings/settings_store.dart';
+import 'package:waydir/core/terminal/terminal_paths.dart';
 import 'package:waydir/features/navigation/navigation_store.dart';
 import 'package:waydir/features/operations/operation_store.dart';
 
@@ -57,6 +58,17 @@ void main() {
       expect(store.currentPath.value, child.path);
       expect(store.selectedPaths.value, {file.path});
     });
+
+    test('opens a Git Bash style path', () async {
+      final child = Directory(p.join(tmpDir.path, 'child'))..createSync();
+      final typed = TerminalPaths.convert(child.path, TerminalPathStyle.msys);
+
+      final ok = await store.navigateToEnteredPath(typed);
+
+      expect(typed, startsWith('/'));
+      expect(ok, isTrue);
+      expect(store.currentPath.value, child.path);
+    }, skip: !Platform.isWindows);
 
     test('multi rename reports progress for each renamed file', () async {
       final first = File(p.join(tmpDir.path, 'one.txt'))
