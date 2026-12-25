@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      slang_build_runner:slang_build_runner:
+        enabled: false
+      slang_build_runner:slang_fan_out:
+        enabled: false
