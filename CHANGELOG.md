@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0-tn.2] - 2026-12-25
+
+### Added
+- Windows: show and copy paths in Git Bash style (`/c/Users/me`) with the new "Path style" setting or a command palette toggle. The path bar accepts both styles, including `/tmp` and `/usr/bin`, whatever the setting.
+- Windows: "Copy as Bash Path" / "Copy as Windows Path" in the file, sidebar and path bar menus.
+- Tabs: the tab context menu lists the pane's tabs, with buttons to close them. Right-clicking empty space on the tab strip opens the same list.
+- Tree view: expand one more level (Ctrl+Shift+Right) and collapse all (Ctrl+Shift+Left).
+- Quick Look window: stepping through sibling files follows files being added, removed or renamed.
+- Preview generators: a `netpbm-preview` example for PBM, PGM, PPM, PNM and PAM images, and per-layer colors in the `dxf-preview` examples.
+
+### Changed
+- Sidebar items open in a new tab by default, and Ctrl+click opens them in the current tab. A setting under General > Folders restores the old behavior.
+- Reloading the tree view also refreshes the expanded folders.
+- Opening the floating Quick Look pauses playback in the bottom and side panels.
+
+### Fixed
+- Dragging several marked items out of the grid view passes all of them, not just the first.
+- Linux: a shown folder that another program deletes and recreates is followed again instead of staying empty.
+- Garbled separators in grid captions and the sidebar's Operations labels.
+
 ## [0.23.0-tn.1] - 2026-12-10
 
 First numbered release of the personal fork, based on upstream 0.23.0. It covers everything since `v0.23.0-test6`.
