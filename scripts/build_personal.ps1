@@ -3,6 +3,17 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 try {
+  $core = "third_party\waydir_core\windows\waydir_core.dll"
+  $sources = @(git ls-files --cached --others --exclude-standard rust/waydir_core) + "pubspec.yaml"
+  $built = if (Test-Path $core) { (Get-Item $core).LastWriteTime } else { [DateTime]::MinValue }
+  $changed = @($sources | Where-Object { (Test-Path $_) -and (Get-Item $_).LastWriteTime -gt $built })
+  if ($changed.Count -gt 0) {
+    Write-Host "waydir_core is out of date ($($changed[0])), building it"
+    & "$PSScriptRoot\build_waydir_core_windows.ps1" -KeepPdfium
+  } else {
+    Write-Host "waydir_core is up to date"
+  }
+
   $version = (git describe --tags --always --dirty).Trim()
   $branch = (git rev-parse --abbrev-ref HEAD).Trim()
   $commit = (git rev-parse HEAD).Trim()

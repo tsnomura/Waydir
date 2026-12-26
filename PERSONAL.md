@@ -615,6 +615,11 @@ and repository. The values are baked in at build time through
 extra arguments on to `flutter build`. A plain `flutter build` shows "not
 recorded".
 
+On Windows `build_personal.ps1` first rebuilds `waydir_core.dll` when a file
+under `rust/waydir_core` or `pubspec.yaml` is newer than the vendored DLL.
+The vendored `pdfium.dll` is kept if there is one; run
+`build_waydir_core_windows.ps1` without `-KeepPdfium` to update it.
+
 Release builds from CI carry the same information: `release.yml` writes a
 `personal_defines.json` (tag, `release`, commit, date) and passes it to
 `flutter build --dart-define-from-file` (fastforge 0.6.12 has no such flag,
