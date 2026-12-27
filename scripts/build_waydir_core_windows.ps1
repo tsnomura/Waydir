@@ -1,6 +1,8 @@
 # Builds the native waydir_core helper (Rust, release) on Windows and
 # vendors waydir_core.dll into third_party/waydir_core/windows/ so the
 # Windows CMake bundling step ships it next to the executable.
+param([switch]$KeepPdfium)
+
 $ErrorActionPreference = "Stop"
 
 $here = Split-Path -Parent $PSScriptRoot
@@ -21,6 +23,10 @@ Copy-Item -Force $out (Join-Path $dest "waydir_core.dll")
 Write-Host "vendored: $dest\waydir_core.dll"
 
 $pdfium = Join-Path $dest "pdfium.dll"
+if ($KeepPdfium -and (Test-Path $pdfium)) {
+    Write-Host "kept: $pdfium"
+    return
+}
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("pdfium-" + [Guid]::NewGuid())
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
