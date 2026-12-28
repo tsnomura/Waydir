@@ -361,10 +361,10 @@ packages:
     dependency: "direct main"
     description:
       name: fvp
-      sha256: "1ee9df424ace41988c2e10ed01f35b170d9ef00c62330acd1b97f007ca56ec99"
+      sha256: b39b13732d789eb6d00b35a1bbd862b2ab51076869316617a60f163a87891a5c
       url: "https://pub.dev"
     source: hosted
-    version: "0.40.0"
+    version: "0.41.0"
   glob:
     dependency: transitive
     description:
