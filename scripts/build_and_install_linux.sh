@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds the Linux release bundle (with the personal version info shown in
 # About) and installs it to ~/.local/share/waydir, symlinked from
-# ~/bin/waydir (a launcher script already there is kept). Rebuilds the
-# native waydir_core first if it is missing.
+# ~/bin/waydir (a launcher script already there is kept).
+# build_personal.sh rebuilds the native waydir_core first if it is missing
+# or out of date.
 # Uses whichever flutter is on PATH. Prints every command it runs.
 set -euxo pipefail
 
@@ -13,11 +14,6 @@ command -v flutter >/dev/null || {
   echo "flutter is not on PATH" >&2
   exit 1
 }
-
-native_lib="third_party/waydir_core/linux/libwaydir_core.so"
-if [ ! -f "$native_lib" ]; then
-  scripts/build_waydir_core.sh
-fi
 
 flutter pub get
 scripts/build_personal.sh
