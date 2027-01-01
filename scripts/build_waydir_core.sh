@@ -7,6 +7,13 @@
 # is absent the app transparently falls back to the pure-Dart path.
 set -euo pipefail
 
+keep_pdfium=false
+case "${1:-}" in
+  "") ;;
+  --keep-pdfium) keep_pdfium=true ;;
+  *) echo "unknown option: $1" >&2; exit 2 ;;
+esac
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 crate="$here/rust/waydir_core"
 
@@ -57,16 +64,25 @@ fetch_pdfium() {
 }
 
 case "$plat" in
+  linux)   pdfium="libpdfium.so" ;;
+  windows) pdfium="pdfium.dll" ;;
+  macos)   pdfium="libpdfium.dylib" ;;
+esac
+
+if $keep_pdfium && [ -f "$dest/$pdfium" ]; then
+  cp -f "$dest/$pdfium" "$crate/target/release/$pdfium"
+  echo "kept: $dest/$pdfium"
+  exit 0
+fi
+
+case "$plat" in
   linux)
-    pdfium="libpdfium.so"
     fetch_pdfium "pdfium-linux-x64.tgz" "lib/libpdfium.so" "$dest/$pdfium"
     ;;
   windows)
-    pdfium="pdfium.dll"
     fetch_pdfium "pdfium-win-x64.tgz" "bin/pdfium.dll" "$dest/$pdfium"
     ;;
   macos)
-    pdfium="libpdfium.dylib"
     tmp_arm="$(mktemp -d)"; tmp_x64="$(mktemp -d)"
     curl -fsSL -o "$tmp_arm/p.tgz" "$pdfium_release/pdfium-mac-arm64.tgz"
     curl -fsSL -o "$tmp_x64/p.tgz" "$pdfium_release/pdfium-mac-x64.tgz"
